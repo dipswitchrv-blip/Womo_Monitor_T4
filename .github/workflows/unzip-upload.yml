@@ -1,4 +1,4 @@
-name: Auto Unzip on Push
+name: Auto Unzip & Create Link List
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 jobs:
-  unzip:
+  unzip-and-list:
     runs-on: ubuntu-latest
     steps:
       - name: Repository auschecken
@@ -25,12 +25,20 @@ jobs:
             rm "$file"
           done
 
-      - name: Entpackte Dateien committen
+      - name: Linkliste (links.txt) generieren
+        run: |
+          find . -type f -not -path '*/.*' -not -name 'links.txt' | sed 's|^\./||' | sort | \
+          awk -v repo="${{ github.repository }}" '{
+            gsub(/ /, "%20");
+            print "https://githubusercontent.com" repo "/main/" $0
+          }' > links.txt
+
+      - name: Entpackte Dateien und Linkliste committen
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@github.com"
           git add -A
           if ! git diff --staged --quiet; then
-            git commit -m "ZIP automatisch entpackt"
+            git commit -m "ZIP entpackt und Linkliste aktualisiert"
             git push
           fi
