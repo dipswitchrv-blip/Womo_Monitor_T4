@@ -1,0 +1,16 @@
+{
+  "codename": "Weather108",
+  "ttf_path": "/assets/WeatherSymbols.ttf",
+  "bin_path": "/assets\\ui_font_Weather108.bin",
+  "c_path": "/assets\\ui_font_Weather108.c",
+  "cfg_path": "/assets\\ui_font_Weather108.fcfg",
+  "size": 216,
+  "bpp": 8,
+  "letters": 0,
+  "ranges": [
+    "0x20-0x7f"
+  ],
+  "symbols": "",
+  "customparams": "--no-compress --no-prefilter",
+  "uploaded": false
+}

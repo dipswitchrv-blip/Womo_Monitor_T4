@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="de">
+    <head>
+    <script src="/womo.js"></script>
+        <!-- Zeichencodierung UTF-8 für Umlaute (ä, ö, ü) und das Gradzeichen (°) -->
+        <meta charset="UTF-8" />
+        <!-- Responsive Viewport-Einstellung für Smartphones und Tablets -->
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <!-- Seitentitel im Browser-Tab -->
+        <title>Klima-Trend</title>
+
+        <!-- Dynamisch eingefärbtes Stylesheet vom ESP32 laden -->
+        <link rel="stylesheet" type="text/css" href="/f.css" />
+        <!-- Lokale Chart.js-Bibliothek aus dem LittleFS-Flashspeicher laden (funktioniert auch offline ohne Internet) -->
+        <script src="/chart.umd.min.js"></script>
+    </head>
+    <body>
+        <!-- Hauptüberschrift der Seite -->
+       <header>
+        <h1>Klima-Trend</h1>
+
+        <!-- Navigation zurück zur Startseite -->
+        <nav>
+            <a href="/" class="button">Home</a>
+            <a href="/klima.html" class="button">Zurück</a>
+           </nav>
+        </header>
+       <div class="wood-panel">
+        <!-- Benutzerhinweis zur Ladezeit bei vollem 2-Stunden-Log (120 Messpunkte) -->
+        <p>Die Trends können aufgrund der grossen Datenmenge etwas länger brauchen zum Laden</p>
+
+        <!-- Weisse Diagramm-Karte für den 2-Stunden-Verlauf -->
+        <div class="womo-card">
+            <h3>Live-Ansicht (Letzte 2 Stunden)</h3>
+            <div class="chart-wrapper">
+                <!-- HTML5-Zeichenfläche für das kombinierte Temperatur-, Taupunkt- und Luftfeuchte-Diagramm -->
+                <canvas id="liveChart"></canvas>
+            </div>
+        </div>
+        </div>
+        <!-- Fusszeile: wird jede Sekunde von womo.js über /getDateTime aktualisiert -->
+        <footer>
+            <p>
+                Programmversion: <span id="footer_version">Lade...</span><br />
+                Datum / Uhrzeit<br />
+                <span id="footer_date">Lade...</span> / <span id="footer_time">Lade...</span>
+            </p>
+        </footer>
+        <!-- Zentrales Skript für Uhrzeit-Polling und zufällige Holzmaserung einbinden -->
+
+        <script>
+            // =====================================================================
+            // 1. DYNAMISCHE Y-ACHSEN-GRENZEN & DIAGRAMM-INITIALISIERUNG
+            // =====================================================================
+
+            // "%DYN_MIN%" und "%DYN_MAX%" werden vom ESP32 beim Ausliefern durch berechnete Grad-Werte ersetzt
+            // (Fallback auf 15 °C bis 30 °C, falls die Datei lokal ohne ESP32 geöffnet wird)
+            const scaleMin = parseInt("%DYN_MIN%") || 15;
+            const scaleMax = parseInt("%DYN_MAX%") || 30;
+
+            // 2D-Zeichenkontext der Canvas-Fläche holen
+            const ctxLive = document.getElementById("liveChart").getContext("2d");
+
+            // Chart.js Liniendiagramm mit 3 Datenreihen und 2 unabhängigen Y-Achsen anlegen
+            const liveChart = new Chart(ctxLive, {
+                type: "line",
+                data: {
+                    labels: [], // X-Achsen-Zeitstempel (werden durch updateKlima() befüllt)
+                    datasets: [
+                        // Kurve 1: Innentemperatur in Rot (nutzt linke Y-Achse 'yTemp')
+                        {
+                            label: "Temperatur (°C)",
+                            data: [],
+                            borderColor: "#ff4d4d",
+                            backgroundColor: "transparent",
+                            yAxisID: "yTemp",
+                            borderWidth: 2.5,
+                            pointRadius: 0 // Keine Einzelpunkte zeichnen für eine glatte Linie
+                        },
+                        // Kurve 2: Taupunkt in Orange (nutzt ebenfalls linke Y-Achse 'yTemp' zum direkten Vergleich)
+                        {
+                            label: "Taupunkt (°C)",
+                            data: [],
+                            borderColor: "#ffa64d",
+                            backgroundColor: "transparent",
+                            yAxisID: "yTemp",
+                            borderWidth: 2,
+                            pointRadius: 0
+                        },
+                        // Kurve 3: Relative Luftfeuchtigkeit in Blau (nutzt rechte Y-Achse 'yHum')
+                        {
+                            label: "Feuchtigkeit (%)",
+                            data: [],
+                            borderColor: "#3399ff",
+                            backgroundColor: "transparent",
+                            yAxisID: "yHum",
+                            borderWidth: 2.5,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true, // Passt sich automatisch der Bildschirmbreite an
+                    maintainAspectRatio: false, // Nutzt die feste Höhe (350px) aus .chart-wrapper in f.css
+                    scales: {
+                        // X-Achse: Zeitstempel um 45° gedreht
+                        x: {
+                            grid: { display: true },
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45,
+                                color: "#222222",
+                                font: { size: 10 }
+                            }
+                        },
+                        // Linke Y-Achse: Temperatur & Taupunkt in °C (dynamisch skaliert)
+                        yTemp: {
+                            type: "linear",
+                            position: "left",
+                            min: scaleMin,
+                            max: scaleMax,
+                            ticks: { color: "#222222" },
+                            title: {
+                                display: true,
+                                text: "Temperatur / Taupunkt (°C)",
+                                color: "#222222",
+                                font: { weight: "bold", size: 11 }
+                            }
+                        },
+                        // Rechte Y-Achse: Luftfeuchtigkeit fest von 0 % bis 100 %
+                        yHum: {
+                            type: "linear",
+                            position: "right",
+                            min: 0,
+                            max: 100,
+                            grid: { drawOnChartArea: false }, // Blendet doppelte horizontale Hilfslinien aus
+                            ticks: { color: "#222222" },
+                            title: {
+                                display: true,
+                                text: "Feuchtigkeit (%)",
+                                color: "#222222",
+                                font: { weight: "bold", size: 11 }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: "#222222",
+                                font: { size: 11, weight: "bold" }
+                            }
+                        }
+                    }
+                }
+            });
+            // =====================================================================
+            // 2. LIVE-KLIMADATEN VOM ESP32 LADEN & DIAGRAMM AKTUALISIEREN
+            // =====================================================================
+            function updateKlima() {
+                fetch("/liveKlima")
+                    .then((response) => response.json())
+                    .then((data) => {
+                        const labels = [],
+                            temps = [],
+                            hums = [],
+                            dewPoints = [];
+
+                        // Jeden Datenpunkt aus dem JSON-Array den vier Arrays zuordnen:
+                        // time = Zeitstempel, t = Temperatur, h = Luftfeuchte, d = Taupunkt
+                        data.forEach((point) => {
+                            labels.push(point.time || "");
+                            temps.push(point.t);
+                            hums.push(point.h);
+                            dewPoints.push(point.d);
+                        });
+
+                        // Arrays an die drei einzelnen Datenreihen (0 = Temp, 1 = Taupunkt, 2 = Feuchte) übergeben
+                        liveChart.data.labels = labels;
+                        liveChart.data.datasets[0].data = temps;
+                        liveChart.data.datasets[1].data = dewPoints;
+                        liveChart.data.datasets[2].data = hums;
+                        liveChart.update();
+                    })
+                    .catch((err) => console.error("Fehler beim Abruf der Live-Klimadaten:", err));
+            }
+
+            // =====================================================================
+            // 3. INITIALISIERUNG NACH DEM LADEN DER SEITE
+            // =====================================================================
+            document.addEventListener("DOMContentLoaded", () => {
+                updateKlima(); // Sofort beim Öffnen erste Daten laden
+                setInterval(updateKlima, 60000); // Danach alle 60 Sekunden (passend zum Log-Takt) aktualisieren
+            });
+        </script>
+    </body>
+</html>

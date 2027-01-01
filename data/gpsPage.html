@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <script src="/womo.js"></script>
+    <script src="/nixie.js?v=3"></script>
+    <script src="/drum.js"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GPS</title>
+    <link rel="preload" href="/Segment16CRegular.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="stylesheet" type="text/css" href="/f.css" />
+</head>
+<body>
+    <svg width="0" height="0" style="position:absolute">
+        <defs>
+            <pattern id="nixieHexMesh" width="4.4" height="7.6" patternUnits="userSpaceOnUse">
+                <path d="M2.2 0 L4.4 1.27 L4.4 3.8 L2.2 5.07 L0 3.8 L0 1.27 Z M2.2 5.07 L2.2 7.6 M0 6.33 L2.2 7.6 L4.4 6.33"
+                      fill="none" stroke="rgba(215, 200, 185, 0.42)" stroke-width="0.55" />
+            </pattern>
+        </defs>
+    </svg>
+
+    <header>
+        <h1>GPS</h1>
+        <nav style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+            <a href="/" class="button">Home</a>
+        </nav>
+    </header>
+
+    <div id="gpsWoodPanel" class="wood-panel " style="max-width: 800px; width: 94%; --nixie-scale: 1.8;">
+        <br><h2>Satelliten</h2>
+        <div id="wrap-sat"></div>
+
+        <br><h2>Geschwindigkeit</h2>
+        <div id="wrap-speed"></div>
+
+        <br><h2>Höhe über Meer</h2>
+        <div id="wrap-mum"></div>
+
+        <br><h2>Luftlinie nach Hause</h2>
+        <div id="wrap-dist"></div>
+
+        <br><h2>Kurs nach Hause</h2>
+        <div id="wrap-course"></div>
+
+        <br><h2>Fahrtrichtung</h2>
+        <div id="wrap-head"></div>
+
+        <br><h2>Breitengrad</h2>
+        <div id="wrap-lat"></div>
+
+        <br><h2>Längengrad</h2>
+        <div id="wrap-lon"></div>
+    </div>
+
+    <footer>
+        <p>
+            Programmversion: <span id="footer_version">Lade...</span><br />
+            Datum / Uhrzeit<br />
+            <span id="footer_date">Lade...</span> / <span id="footer_time">Lade...</span>
+        </p>
+    </footer>
+
+
+    <script>
+        let lastGpsArray = ["OK", 0, 0, 0, 0, "* ", 0, 0, 0, "* ", 0, 0, "0"];
+
+        function renderSeg16Int(wrapId, value, digits, unit, isDegree = false) {
+            const container = document.getElementById(wrapId);
+            if (!container) return;
+            const num = Math.max(0, Math.round(parseFloat(value) || 0));
+            const totalDigits = Math.max(digits, 6);
+            const frontText = num.toString().padStart(totalDigits, " ");
+            const cleanUnit = unit.toUpperCase();
+
+            container.innerHTML = `
+                <div class="segment-board" style="padding: 12px 14px; margin: 8px auto;">
+                    <div class="seg16-display-box" style="min-height: 62px;">
+                        <div class="seg16-wrapper">${renderSegCells(frontText)}</div>
+                        <div class="seg16-unit${isDegree ? ' degree' : ''}">${renderSegCells(cleanUnit)}</div>
+                    </div>
+                </div>`;
+        }
+
+        function renderSeg16Coord(wrapId, value) {
+            const container = document.getElementById(wrapId);
+            if (!container) return;
+            const numVal = parseFloat(value) || 0;
+            const sign = numVal < 0 ? "-" : " ";
+            const absStr = Math.abs(numVal).toFixed(5);
+            const dotPos = absStr.indexOf(".");
+            const vor = absStr.substring(0, dotPos).padStart(2, "0");
+            const nach = absStr.substring(dotPos + 1).padEnd(5, "0");
+            const frontText = sign + vor + "." + nach;
+
+            container.innerHTML = `
+                <div class="segment-board" style="padding: 12px 14px; margin: 8px auto;">
+                    <div class="seg16-display-box" style="min-height: 62px;">
+                        <div class="seg16-wrapper" style="font-size: 1.85rem;">${renderSegCells(frontText)}</div>
+                    </div>
+                </div>`;
+        }
+
+        function renderAllGpsBoards(data) {
+            const theme = Number(window.getGlobalTheme());
+
+            const panel = document.getElementById("gpsWoodPanel");
+            if (panel) {
+                panel.style.maxWidth = (theme !== 0 && theme !== 4) ? "800px" : "";
+            }
+
+            if (theme === 3) {
+                renderDrumInt("wrap-sat", data.at(1), 2, "Sat");
+                renderDrumInt("wrap-speed", data.at(7), 3, "km/h");
+                renderDrumInt("wrap-mum", data.at(4), 4, "m");
+                renderDrumInt("wrap-dist", data.at(8), 4, "km");
+                renderDrumInt("wrap-course", data.at(10), 3, "°");
+                renderDrumInt("wrap-head", data.at(6), 3, "°");
+                renderDrumFloat("wrap-lat", data.at(2), 2, 5, "", true);
+                renderDrumFloat("wrap-lon", data.at(3), 2, 5, "", true);
+            } else if (theme === 2) {
+                renderNixieInt("wrap-sat", data.at(1), 2, "Sat");
+                renderNixieInt("wrap-speed", data.at(7), 3, "km/h");
+                renderNixieInt("wrap-mum", data.at(4), 4, "m");
+                renderNixieInt("wrap-dist", data.at(8), 4, "km");
+                renderNixieInt("wrap-course", data.at(10), 3, "o");
+                renderNixieInt("wrap-head", data.at(6), 3, "o");
+                renderNixieCoord("wrap-lat", data.at(2));
+                renderNixieCoord("wrap-lon", data.at(3));
+            } else {
+                // THEME 0 & THEME 4 (80er VFD): 16-SEGMENT
+                renderSeg16Int("wrap-sat", data.at(1), 2, "Sat");
+                renderSeg16Int("wrap-speed", data.at(7), 3, "km/h");
+                renderSeg16Int("wrap-mum", data.at(4), 4, "m");
+                renderSeg16Int("wrap-dist", data.at(8), 4, "km");
+                renderSeg16Int("wrap-course", data.at(10), 3, "°", true);
+                renderSeg16Int("wrap-head", data.at(6), 3, "°", true);
+                renderSeg16Coord("wrap-lat", data.at(2));
+                renderSeg16Coord("wrap-lon", data.at(3));
+            }
+        }
+
+        function fetchGpsData() {
+            fetch("/gps")
+                .then((response) => response.json())
+                .then((data) => {
+                    if (!Array.isArray(data)) return;
+                    lastGpsArray = data;
+                    renderAllGpsBoards(data);
+                })
+                .catch(() => {});
+        }
+
+        window.addEventListener("womoThemeChanged", () => renderAllGpsBoards(lastGpsArray));
+        document.addEventListener("DOMContentLoaded", () => {
+            renderAllGpsBoards(lastGpsArray);
+            fetchGpsData();
+            setInterval(fetchGpsData, 1000);
+        });
+    </script>
+</body>
+</html>

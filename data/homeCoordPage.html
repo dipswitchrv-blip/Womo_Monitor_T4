@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <script src="/womo.js"></script>
+    <!-- Zeichencodierung UTF-8 für Umlaute (ä, ö, ü) und Sonderzeichen -->
+    <meta charset="UTF-8">
+    <!-- Responsive Viewport-Einstellung für Smartphones und Tablets -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Seitentitel im Browser-Tab -->
+    <title>Heimkoordinaten</title>
+
+    <!-- Zentrales Stylesheet mit den gespeicherten Nutzerfarben einbinden -->
+    <link rel="stylesheet" type="text/css" href="/f.css">
+
+    <!-- Anti-Flash-Schutz: Blendet die Seite aus, bis die echten Koordinaten vom ESP32 geladen sind,
+         damit nicht kurzzeitig die Platzhalterwerte (0.00000) aufblitzen -->
+    <style id="antiFlashStyle">
+        html, body { display: none !important; }
+    </style>
+</head>
+<body>
+    <!-- Hauptüberschrift der Seite -->
+    <h1>Heimkoordinaten</h1>
+    <!-- Rücksprung zur Startseite -->
+    <a href="/" class="button">Home</a>
+    <a href="/settingsPage.html" class="button">Zurück</a>
+<div class="wood-panel compact" style="padding: 14px 12px; margin: 12px auto">
+    <!-- Anzeige der aktuell im NVS-Flash des ESP32 gespeicherten Heimatkoordinaten -->
+    <div class="form-group" style="padding-top: 20px">
+        <label>Aktuelle Heim-Koordinaten:</label>
+        <p style="margin: 10px 0; font-size: 1.1rem; background-color:transparent !important">
+            Breitengrad: <span id="saved_lat">0.00000</span><br>
+            Längengrad: <span id="saved_lon">0.00000</span>
+        </p>
+    </div>
+
+    <!-- Eingabefeld für den Breitengrad (Latitude) – wird automatisch mit der aktuellen GPS-Position vorbelegt -->
+    <div class="form-group">
+        <label>aktueller Breitengrad</label>
+        <input type="number" step="0.00001" id="aktuell_lat" value="0.00000">
+    </div>
+
+    <!-- Eingabefeld für den Längengrad (Longitude) – wird automatisch mit der aktuellen GPS-Position vorbelegt -->
+    <div class="form-group">
+        <label>aktueller Längengrad</label>
+        <input type="number" step="0.00001" id="aktuell_lon" value="0.00000">
+    </div>
+    <!-- Sendet die neuen Heimkoordinaten per HTTP-POST an den ESP32 (/api/save-home-coords) -->
+    <button class="button" onclick="saveData()">SET</button>
+    <br>
+    </div>
+    <!-- Fusszeile: wird jede Sekunde von womo.js über /getDateTime aktualisiert -->
+    <footer>
+        <p>
+            Programmversion: <span id="footer_version">Lade...</span><br />
+            Datum / Uhrzeit<br />
+            <span id="footer_date">Lade...</span> / <span id="footer_time">Lade...</span>
+        </p>
+    </footer>
+    <!-- Zentrales Skript für Uhrzeit-Polling und zufällige Holzmaserung einbinden -->
+        <script>
+        // =====================================================================
+        // 1. GESPEICHERTE HEIMKOORDINATEN & AKTUELLE GPS-POSITION LADEN
+        // =====================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            fetch('/api/get-home-coords')
+                .then(response => response.json())
+                .then(data => {
+                    // Gespeicherte Heimkoordinaten im oberen Textblock anzeigen (5 Nachkommastellen)
+                    document.getElementById('saved_lat').innerText = Number(data.HOME_LAT).toFixed(5);
+                    document.getElementById('saved_lon').innerText = Number(data.HOME_LON).toFixed(5);
+
+                    // Eingabefelder direkt mit den aktuellen GPS-Koordinaten vorbelegen
+                    // (ermöglicht das Übernehmen des aktuellen Stellplatzes mit einem Klick auf SET)
+                    document.getElementById('aktuell_lat').value = Number(data.lati).toFixed(5);
+                    document.getElementById('aktuell_lon').value = Number(data.longi).toFixed(5);
+                })
+                .catch(err => console.error('Fehler beim Laden:', err))
+                .finally(() => {
+                    // Anti-Flash-Style auf jeden Fall entfernen (auch bei Fehler), damit die Seite sichtbar wird
+                    const flashStyle = document.getElementById('antiFlashStyle');
+                    if (flashStyle) flashStyle.remove();
+                });
+        });
+
+        // =====================================================================
+        // 2. NEUE HEIMKOORDINATEN AN DEN ESP32 SENDEN UND IM FLASH SPEICHERN
+        // =====================================================================
+        function saveData() {
+            const formData = new URLSearchParams();
+            // Eingabewerte sauber auf 5 Nachkommastellen formatieren
+            const valLat = Number(document.getElementById('aktuell_lat').value).toFixed(5);
+            const valLon = Number(document.getElementById('aktuell_lon').value).toFixed(5);
+
+            formData.append('HOME_LAT', valLat);
+            formData.append('HOME_LON', valLon);
+
+            // Werte per HTTP-POST an den Speicher-Endpunkt senden
+            fetch('/api/save-home-coords', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: formData.toString()
+            })
+            .then(response => {
+                if (response.ok) {
+                    alert('Heimkoordinaten erfolgreich im Womo gespeichert!');
+                    // Oben angezeigte Heimkoordinaten direkt ohne Neuladen aktualisieren
+                    document.getElementById('saved_lat').innerText = valLat;
+                    document.getElementById('saved_lon').innerText = valLon;
+                } else {
+                    alert('Fehler beim Speichern!');
+                }
+            })
+            .catch(err => console.error('Fehler beim Senden:', err));
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nivelierung</title>
+    <script>document.documentElement.setAttribute("data-theme", localStorage.getItem("womo_global_theme") || "3");</script>
+    <link rel="preload" href="/Segment16CRegular.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="stylesheet" type="text/css" href="/vars.css" />
+    <link rel="stylesheet" type="text/css" href="/f.css" />
+    <script src="/womo.js"></script>
+</head>
+<body>
+    <header>
+        <h1>Nivelierung</h1>
+        <nav>
+            <a href="/" class="button">Home</a>
+        </nav>
+    </header>
+
+    <div class="wood-panel compact">
+        <!-- ANSICHT A: KLASSISCHE DOSENLIBELLE (THEMES 1, 2, 3) -->
+        <div id="level-classic-wrap">
+            <h2>Wasserwaage</h2>
+            <div class="app-container">
+                <div class="level-housing">
+                    <div class="level-fluid">
+                        <div class="axis-h"></div>
+                        <div class="axis-v"></div>
+                        <div class="ring ring-1"></div>
+                        <div class="ring ring-2"></div>
+                        <div class="ring ring-3"></div>
+                        <div class="ring ring-center"></div>
+
+                        <div class="scale-label label-t1">1°</div>
+                        <div class="scale-label label-t2">2°</div>
+                        <div class="scale-label label-t3">3°</div>
+                        <div class="scale-label label-b1">1°</div>
+                        <div class="scale-label label-b2">2°</div>
+                        <div class="scale-label label-b3">3°</div>
+                        <div class="scale-label label-r1">1°</div>
+                        <div class="scale-label label-r2">2°</div>
+                        <div class="scale-label label-r3">3°</div>
+                        <div class="scale-label label-l1">1°</div>
+                        <div class="scale-label label-l2">2°</div>
+                        <div class="scale-label label-l3">3°</div>
+
+                        <div class="air-bubble" id="ball"></div>
+                        <div class="glass-glare"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="app-container">
+                <div class="digital-display">
+                    <div class="val-card">
+                        <span class="axis-name">X-ACHSE</span>
+                        <span class="axis-num" id="x_val">0 cm</span>
+                    </div>
+                    <div class="val-card">
+                        <span class="axis-name">Y-ACHSE</span>
+                        <span class="axis-num" id="y_val">0 cm</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ANSICHT B: COCKPIT INCLINOMETER (THEME 0 ROT & THEME 4 VFD-TÜRKIS) -->
+        <div id="level-vfd-wrap" style="display: none;">
+            <h2>Längsneigung</h2>
+            <div class="app-container" style="margin-top: 4px !important; margin-bottom: 12px !important;">
+                <div style="width: 100%; max-width: 300px; margin: 0 auto;">
+                    <canvas id="pitchCanvas" width="300" height="235" style="width: 100%; height: auto; display: block; background: transparent;"></canvas>
+                </div>
+            </div>
+
+            <h2>Querneigung</h2>
+            <div class="app-container" style="margin-top: 4px !important; margin-bottom: 12px !important;">
+                <div style="width: 100%; max-width: 300px; margin: 0 auto;">
+                    <canvas id="rollCanvas" width="300" height="235" style="width: 100%; height: auto; display: block; background: transparent;"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="app-container" style="margin-top: 4px !important;">
+            <div class="status-indicator" id="status" style="background-color: transparent !important">MESSUNG AKTIV</div>
+        </div>
+        <button class="cal-btn" onclick="nullstellen()">WAAGE EINNULLEN</button>
+    </div>
+
+    <footer>
+        <p>
+            Programmversion: <span id="footer_version">Lade...</span><br />
+            Datum / Uhrzeit<br />
+            <span id="footer_date">Lade...</span> / <span id="footer_time">Lade...</span>
+        </p>
+    </footer>
+    <script>
+        let curPitch = 0, curRoll = 0, tgtPitch = 0, tgtRoll = 0;
+        let curCmX = 0, curCmY = 0, womoIsLevel = false;
+
+        function nullstellen() {
+            if (confirm("Möchten Sie die Wasserwaage in der aktuellen Position auf Null setzen?")) {
+                fetch("/setZero")
+                    .then((response) => response.json())
+                    .then(() => alert("Wasserwaage erfolgreich eingenullt!"))
+                    .catch(() => alert("Fehler beim Kalibrieren!"));
+            }
+        }
+
+        function getInclinometerPalette() {
+            const isRed = String(window.getGlobalTheme()) === "0";
+            return isRed
+                ? {
+                      primary: "#ff2a1f",
+                      glow: "rgba(255, 42, 31, 0.75)",
+                      sky: "#240707",
+                      ground: "#120303",
+                      shell: "#1a0808",
+                      rim: "#4d1919",
+                      cabin: "#160303"
+                  }
+                : {
+                      primary: "#18f0d8",
+                      glow: "rgba(24, 240, 216, 0.75)",
+                      sky: "#062328",
+                      ground: "#031114",
+                      shell: "#071418",
+                      rim: "#1c4b52",
+                      cabin: "#031014"
+                  };
+        }
+
+        function aktualisiereLevelAnsicht() {
+            const t = String(window.getGlobalTheme());
+            const isCockpit = (t === "0" || t === "4");
+            document.getElementById("level-classic-wrap").style.display = isCockpit ? "none" : "block";
+            document.getElementById("level-vfd-wrap").style.display = isCockpit ? "block" : "none";
+        }
+
+        function drawWomoSide(ctx, pal) {
+            ctx.save();
+            ctx.fillStyle = pal.primary;
+            ctx.strokeStyle = pal.cabin;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(-48, 10);
+            ctx.lineTo(-48, -20);
+            ctx.quadraticCurveTo(-48, -25, -42, -25);
+            ctx.lineTo(12, -25);
+            ctx.quadraticCurveTo(22, -25, 29, -13);
+            ctx.lineTo(45, -9);
+            ctx.quadraticCurveTo(50, -7, 50, 0);
+            ctx.lineTo(50, 10);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = pal.cabin;
+            ctx.fillRect(-45, -3, 72, 2.5);
+            ctx.fillRect(-37, -18, 15, 9);
+            ctx.fillRect(-15, -18, 15, 9);
+
+            ctx.beginPath();
+            ctx.moveTo(19, -18);
+            ctx.lineTo(28, -11);
+            ctx.lineTo(41, -8);
+            ctx.lineTo(41, -3);
+            ctx.lineTo(19, -3);
+            ctx.closePath();
+            ctx.fill();
+
+            [-28, 30].forEach((wx) => {
+                ctx.beginPath();
+                ctx.arc(wx, 12, 8.5, 0, Math.PI * 2);
+                ctx.fillStyle = "#04080a";
+                ctx.fill();
+                ctx.strokeStyle = pal.primary;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            });
+            ctx.restore();
+        }
+
+        function drawWomoRear(ctx, pal) {
+            ctx.save();
+            ctx.fillStyle = pal.primary;
+            ctx.strokeStyle = pal.cabin;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.roundRect(-28, -28, 56, 38, 4);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = pal.cabin;
+            ctx.fillRect(-16, -20, 32, 11);
+            ctx.fillRect(-26, -3, 52, 2.5);
+            ctx.fillStyle = "#ff9e1b";
+            ctx.fillRect(-25, 2, 8, 4);
+            ctx.fillRect(17, 2, 8, 4);
+
+            ctx.fillStyle = "#04080a";
+            ctx.fillRect(-25, 10, 9, 9);
+            ctx.fillRect(16, 10, 9, 9);
+            ctx.restore();
+        }
+
+        function drawSingleVfdInclinometer(ctx, cx, cy, realDeg, cmVal, isSide) {
+            const pal = getInclinometerPalette();
+            const rInner = 64, rArcInner = 70, rArcOuter = 98;
+            const maxSpan = (44 * Math.PI) / 180;
+            const visualDeg = realDeg * 3.5;
+
+            // 1. Seitliche Bogenskalen
+            [0, Math.PI].forEach((baseAngle) => {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(cx, cy, rArcOuter, baseAngle - maxSpan, baseAngle + maxSpan);
+                ctx.arc(cx, cy, rArcInner, baseAngle + maxSpan, baseAngle - maxSpan, true);
+                ctx.closePath();
+                ctx.fillStyle = pal.shell;
+                ctx.fill();
+                ctx.strokeStyle = pal.rim;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                for (let step = -20; step <= 20; step += 2.5) {
+                    const a = baseAngle + (step / 20) * maxSpan;
+                    const isMajor = step % 5 === 0;
+                    const r1 = isMajor ? rArcInner + 2 : rArcInner + 8;
+                    const r2 = rArcOuter - 3;
+                    ctx.beginPath();
+                    ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+                    ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+                    ctx.strokeStyle = step === 0 ? "#22c55e" : pal.glow;
+                    ctx.lineWidth = step === 0 ? 2.5 : isMajor ? 1.6 : 1;
+                    ctx.stroke();
+                }
+
+                const tx = cx + Math.cos(baseAngle) * (rArcInner - 1);
+                const ty = cy + Math.sin(baseAngle) * (rArcInner - 1);
+                const dir = baseAngle === 0 ? 1 : -1;
+                ctx.beginPath();
+                ctx.moveTo(tx, ty);
+                ctx.lineTo(tx + dir * 7, ty - 4);
+                ctx.lineTo(tx + dir * 7, ty + 4);
+                ctx.closePath();
+                ctx.fillStyle = "#22c55e";
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 2. Innere Kugel
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, rInner, 0, Math.PI * 2);
+            ctx.clip();
+
+            ctx.fillStyle = pal.sky;
+            ctx.fillRect(cx - rInner, cy - rInner, rInner * 2, rInner);
+            ctx.fillStyle = pal.ground;
+            ctx.fillRect(cx - rInner, cy, rInner * 2, rInner);
+
+            ctx.strokeStyle = womoIsLevel ? "#22c55e" : pal.primary;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(cx - rInner, cy);
+            ctx.lineTo(cx + rInner, cy);
+            ctx.stroke();
+
+            const clampedVisual = Math.max(-35, Math.min(35, visualDeg));
+            ctx.save();
+            ctx.translate(cx, cy - 2);
+            ctx.rotate((clampedVisual * Math.PI) / 180);
+            if (isSide) drawWomoSide(ctx, pal);
+            else drawWomoRear(ctx, pal);
+            ctx.restore();
+
+            ctx.fillStyle = pal.primary;
+            ctx.font = "bold 15px monospace";
+            ctx.textAlign = "center";
+            ctx.fillText(Math.abs(realDeg).toFixed(1) + "°", cx, cy - 36);
+
+            ctx.font = "bold 17px monospace";
+            ctx.fillStyle = Math.abs(cmVal) >= 5 ? "#ff2a1f" : "#22c55e";
+            ctx.fillText((cmVal > 0 ? "+" : "") + cmVal + " cm", cx, cy + 48);
+            ctx.restore();
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, rInner, 0, Math.PI * 2);
+            ctx.strokeStyle = pal.rim;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 3. Gegenläufige Zeiger
+            const clampedScale = Math.max(-20, Math.min(20, visualDeg));
+            const aRight = (clampedScale / 20) * maxSpan;
+            const aLeft = Math.PI + aRight;
+            [aRight, aLeft].forEach((ang) => {
+                ctx.beginPath();
+                ctx.moveTo(cx + Math.cos(ang) * (rArcInner + 1), cy + Math.sin(ang) * (rArcInner + 1));
+                ctx.lineTo(cx + Math.cos(ang) * (rArcOuter - 1), cy + Math.sin(ang) * (rArcOuter - 1));
+                ctx.strokeStyle = "#ff9e1b";
+                ctx.lineWidth = 3;
+                ctx.stroke();
+            });
+        }
+
+        function renderInclinometerLoop() {
+            const t = String(window.getGlobalTheme());
+            if (t === "0" || t === "4") {
+                curPitch += (tgtPitch - curPitch) * 0.18;
+                curRoll += (tgtRoll - curRoll) * 0.18;
+
+                const pCanvas = document.getElementById("pitchCanvas");
+                if (pCanvas) {
+                    const ctxP = pCanvas.getContext("2d");
+                    ctxP.clearRect(0, 0, pCanvas.width, pCanvas.height);
+                    drawSingleVfdInclinometer(ctxP, 150, 118, curPitch, curCmX, true);
+                }
+
+                const rCanvas = document.getElementById("rollCanvas");
+                if (rCanvas) {
+                    const ctxR = rCanvas.getContext("2d");
+                    ctxR.clearRect(0, 0, rCanvas.width, rCanvas.height);
+                    drawSingleVfdInclinometer(ctxR, 150, 118, curRoll, curCmY, false);
+                }
+            }
+            requestAnimationFrame(renderInclinometerLoop);
+        }
+
+        window.addEventListener("womoThemeChanged", aktualisiereLevelAnsicht);
+        window.addEventListener("DOMContentLoaded", () => {
+            aktualisiereLevelAnsicht();
+            requestAnimationFrame(renderInclinometerLoop);
+        });
+
+        setInterval(() => {
+            fetch("/liveData")
+                .then((response) => response.json())
+                .then((data) => {
+                    curCmX = Number(data.vh_cm) || 0;
+                    curCmY = Number(data.lr_cm) || 0;
+
+                    const rawX = Number(data.x) || 0;
+                    const rawY = Number(data.y) || 0;
+
+                    const realDegX = Math.asin(Math.max(-1, Math.min(1, rawX / 9.81))) * (180 / Math.PI);
+                    const realDegY = Math.asin(Math.max(-1, Math.min(1, rawY / 9.81))) * (180 / Math.PI);
+
+document.getElementById("x_val").innerText = (curCmX > 0 ? "+" : "") + curCmX + " cm";
+document.getElementById("y_val").innerText = (curCmY > 0 ? "+" : "") + curCmY + " cm";
+const ball = document.getElementById("ball");
+if (ball) {
+ball.style.left = Math.min(Math.max(50 + realDegX * 8, 10), 90) + "%";
+ball.style.top = Math.min(Math.max(50 + realDegY * 8, 10), 90) + "%";
+}
+tgtPitch = -realDegX;
+tgtRoll = -realDegY;
+const status = document.getElementById("status");
+status.innerText = data.hinweis.toUpperCase();
+womoIsLevel = Math.abs(rawX) < 0.10 && Math.abs(rawY) < 0.15;
+if (womoIsLevel) {
+status.style.background = "#059669";
+if (ball) ball.classList.add("ok");
+} else {
+status.style.background = "#1e293b";
+if (ball) ball.classList.remove("ok");
+}
+})
+.catch(() => {
+document.getElementById("status").innerText = "VERBINDUNG VERLOREN";
+document.getElementById("status").style.background = "#b91c1c";
+});
+}, 300);
+    </script>
+    </body>
+</html>

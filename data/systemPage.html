@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="de">
+    <head>
+    <script src="/womo.js"></script>
+    <script src="/nixie.js?v=3"></script>
+    <script src="/drum.js"></script>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Setup Protokoll</title>
+
+        <link rel="preload" href="/Segment16CRegular.ttf" as="font" type="font/ttf" crossorigin />
+        <link rel="stylesheet" type="text/css" href="/f.css" />
+    </head>
+    <body>
+        <header>
+            <h1>Setup Protokoll</h1>
+            <nav>
+                <a href="/" class="button">Home</a>
+                <a href="/settingsPage.html" class="button">Zurück</a>
+            </nav>
+        </header>
+
+        <div class="wood-panel" id="messages-container">
+            <h2>SYSTEM STATUS</h2>
+            <div id="sys-init-wrapper"></div>
+        </div>
+
+        <footer>
+            <p>
+                Programmversion: <span id="footer_version">Lade...</span><br />
+                Datum / Uhrzeit<br />
+                <span id="footer_date">Lade...</span> / <span id="footer_time">Lade...</span>
+            </p>
+        </footer>
+
+        <script>
+            const FULL_SEG = "\u0080";
+            const aktiveTicker = new Map();
+
+            const DISPLAY_CHARS = window.innerWidth <= 580 ? 16 : 23;
+            const DRUM_DISPLAY_CHARS = window.innerWidth <= 580 ? 14 : 20;
+function istWalzenThemeAktiv() {
+    const t = (typeof window.getGlobalTheme === "function")
+        ? Number(window.getGlobalTheme())
+        : Number(document.documentElement.getAttribute("data-theme"));
+    return (t === 3);
+}
+
+            function formatiereFuerLed(text) {
+                return (text || "")
+                    .replace(/Ä/g, "AE")
+                    .replace(/Ö/g, "OE")
+                    .replace(/Ü/g, "UE")
+                    .replace(/ä/g, "AE")
+                    .replace(/ö/g, "OE")
+                    .replace(/ü/g, "UE")
+                    .replace(/ß/g, "SS")
+                    .toUpperCase();
+            }
+
+            function renderAnzeigeZeile(element, textSlice, align = "left", isTicker = false) {
+                if (!element) return;
+
+                if (istWalzenThemeAktiv() && typeof window.renderDrumText === "function") {
+                    window.renderDrumText(element, textSlice, DRUM_DISPLAY_CHARS, align, isTicker);
+                    return;
+                }
+
+                const cells = [];
+                const chars = Array.from(textSlice);
+                let charCount = 0;
+
+                for (let i = 0; i < chars.length && charCount < DISPLAY_CHARS; i++) {
+                    let ch = chars[i];
+                    if (ch === ".") continue;
+
+                    if (i + 1 < chars.length && chars[i + 1] === ".") {
+                        ch += ".";
+                        i++;
+                    }
+
+                    const displayChar = ch === " " ? "&nbsp;" : ch;
+                    cells.push(`<span class="seg16-cell">
+                        <span class="seg16-cell-back">${FULL_SEG}</span>
+                        <span class="seg16-cell-front">${displayChar}</span>
+                    </span>`);
+                    charCount++;
+                }
+
+                while (charCount < DISPLAY_CHARS) {
+                    cells.push(`<span class="seg16-cell">
+                        <span class="seg16-cell-back">${FULL_SEG}</span>
+                        <span class="seg16-cell-front">&nbsp;</span>
+                    </span>`);
+                    charCount++;
+                }
+
+                element.innerHTML = cells.join("");
+            }
+
+            function stoppeAlleTicker() {
+                aktiveTicker.forEach((timerId) => clearInterval(timerId));
+                aktiveTicker.clear();
+            }
+
+            function initialisiereSegmentTicker(frontId, roherText, intervallMs = 260) {
+                if (aktiveTicker.has(frontId)) return;
+
+                const frontEl = document.getElementById(frontId);
+                if (!frontEl) return;
+
+                const walzenAktiv = istWalzenThemeAktiv();
+                const maxZeichen = walzenAktiv ? DRUM_DISPLAY_CHARS : DISPLAY_CHARS;
+
+                const leerStellen = " ".repeat(maxZeichen);
+                const scrollText = leerStellen + roherText + leerStellen;
+                let zeichenIndex = 0;
+
+                function schritt() {
+                    const fensterText = scrollText.substring(zeichenIndex, zeichenIndex + maxZeichen + 6);
+                    renderAnzeigeZeile(frontEl, fensterText, "left", true);
+
+                    zeichenIndex++;
+                    if (!walzenAktiv && scrollText[zeichenIndex] === ".") zeichenIndex++;
+                    if (zeichenIndex > scrollText.length - maxZeichen) zeichenIndex = 0;
+                }
+
+                schritt();
+                const timerId = setInterval(schritt, intervallMs);
+                aktiveTicker.set(frontId, timerId);
+            }
+            function ladeDatenVomESP(erzwingeNeuaufbau = false) {
+    fetch("/api/get-system-messages?t=" + Date.now())
+        .then((response) => response.json())
+        .then((messages) => {
+            const container = document.getElementById("messages-container");
+            const walzenAktiv = istWalzenThemeAktiv();
+            const aktuelleSignatur = `${messages ? messages.length : 0}_${walzenAktiv ? "DRUM" : "SEG"}`;
+
+            if (!erzwingeNeuaufbau && container.dataset.msgCount === aktuelleSignatur) return;
+            container.dataset.msgCount = aktuelleSignatur;
+
+            stoppeAlleTicker();
+            container.innerHTML = "";
+
+            if (!messages || messages.length === 0) {
+                const emptyDiv = document.createElement("div");
+                emptyDiv.style.width = "100%";
+
+                if (walzenAktiv) {
+                    emptyDiv.innerHTML = `
+                        <h2>SYSTEM STATUS</h2>
+                        <div id="sys-empty" style="margin-top: 8px; display: flex; justify-content: center;"></div>
+                    `;
+                    container.appendChild(emptyDiv);
+                    renderAnzeigeZeile(document.getElementById("sys-empty"), "KEINE MELDUNGEN", "center", false);
+                } else {
+                    emptyDiv.innerHTML = `
+                        <h2>SYSTEM STATUS</h2>
+                        <div class="segment-board" style="margin-top: 0;">
+                            <div class="seg16-display-box" style="justify-content: center;">
+                                <div id="sys-empty" class="seg16-wrapper sys-display"></div>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(emptyDiv);
+                    const pad = Math.max(0, Math.floor((DISPLAY_CHARS - 16) / 2));
+                    renderAnzeigeZeile(document.getElementById("sys-empty"), " ".repeat(pad) + "KEINE MELDUNGEN", "left", false);
+                }
+            } else {
+                messages.forEach((msg, idx) => {
+                    const titelText = (msg.titel || "STATUS").toUpperCase();
+                    if (window.innerWidth <= 580 && titelText.includes("VERSION")) return;
+
+                    const wrapper = document.createElement("div");
+                    wrapper.style.width = "100%";
+                    wrapper.style.marginBottom = "25px";
+
+                    const roherText = formatiereFuerLed(msg.nachricht);
+                    const frontId = `sys-front-${idx}`;
+
+                    if (walzenAktiv) {
+                        wrapper.innerHTML = `
+                            <h2>${titelText}</h2>
+                            <div id="${frontId}" style="margin-top: 8px; display: flex; justify-content: center;"></div>
+                        `;
+                    } else {
+                        wrapper.innerHTML = `
+                            <h2>${titelText}</h2>
+                            <div class="segment-board" style="margin-top: 0;">
+                                <div class="seg16-display-box" style="justify-content: center;">
+                                    <div id="${frontId}" class="seg16-wrapper sys-display"></div>
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    container.appendChild(wrapper);
+
+                    const maxZ = walzenAktiv ? DRUM_DISPLAY_CHARS : DISPLAY_CHARS;
+                    const vergleichsLaenge = walzenAktiv ? roherText.length : roherText.replace(/\./g, "").length;
+
+                    if (vergleichsLaenge <= maxZ) {
+                        if (walzenAktiv) {
+                            renderAnzeigeZeile(document.getElementById(frontId), roherText, "center", false);
+                        } else {
+                            const padLeft = Math.floor((DISPLAY_CHARS - vergleichsLaenge) / 2);
+                            renderAnzeigeZeile(document.getElementById(frontId), " ".repeat(padLeft) + roherText, "left", false);
+                        }
+                    } else {
+                        initialisiereSegmentTicker(frontId, roherText, walzenAktiv ? 360 : 260);
+                    }
+                });
+            }
+
+            if (typeof applySeg16Chrome === "function") {
+                const t = document.documentElement.getAttribute("data-theme");
+                applySeg16Chrome(t === "0" || t === "4");
+            }
+            if (typeof randomizeBrassTextures === "function") {
+                randomizeBrassTextures();
+            }
+        })
+        .catch((err) => console.error("Fehler beim Laden des Protokolls:", err));
+}
+            document.addEventListener("DOMContentLoaded", () => {
+                const initWrapper = document.getElementById("sys-init-wrapper");
+                if (istWalzenThemeAktiv()) {
+                    initWrapper.innerHTML = `<div id="sys-init" style="margin-top: 8px; display: flex; justify-content: center;"></div>`;
+                    renderAnzeigeZeile(document.getElementById("sys-init"), "LADE PROTOKOLL...", "center", false);
+                } else {
+                    initWrapper.innerHTML = `
+                        <div class="segment-board" style="margin-top: 0">
+                            <div class="seg16-display-box" style="justify-content: center">
+                                <div id="sys-init" class="seg16-wrapper sys-display"></div>
+                            </div>
+                        </div>`;
+                    renderAnzeigeZeile(document.getElementById("sys-init"), "LADE PROTOKOLL...", "left", false);
+                }
+
+                ladeDatenVomESP();
+                setInterval(ladeDatenVomESP, 10000);
+            });
+
+            window.addEventListener("womoThemeChanged", () => {
+                ladeDatenVomESP(true);
+            });
+        </script>
+    </body>
+</html>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <script src="/womo.js"></script>
+        <!-- Zeichencodierung UTF-8 für Umlaute und Sonderzeichen -->
+    <meta charset="UTF-8" />
+    <!-- Responsive Viewport-Einstellung für Smartphones und Tablets -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Seitentitel im Browser-Tab -->
+    <title>Farben einstellen</title>
+
+    <!-- Dynamisch eingefärbtes Stylesheet vom ESP32 laden -->
+    <link rel="stylesheet" type="text/css" href="/f.css" />
+</head>
+<body>
+    <!-- Kopfbereich mit Seitentitel und Home-Navigation -->
+    <header>
+        <h1>Farben einstellen</h1>
+        <nav>
+            <!-- Rücksprung zur Hauptseite -->
+            <a href="/" class="button">Home</a>
+            <a href="/settingsPage.html" class="button">Zurück</a>
+        </nav>
+    </header>
+    <!-- Container für das Farbauswahl-Formular -->
+   <div class="wood-panel compact" style="padding: 18px 14px; margin: 12px auto;">
+        <!-- Sendet die drei Farbwerte beim Klick auf "Farben anwenden" als URL-Parameter an den ESP32 -->
+        <form action="/farbenPage.html" method="get">
+            <br>
+            <table style="width:60%">
+                <!-- Zeile 1: Hintergrundfarbe (entspricht CSS-Variable --favcolor) -->
+                <tr>
+                    <td>Hintergrundfarbe:</td>
+                    <td><input type="color" id="pickerBg" name="favcolor" value="#f5f6fa" /></td>
+                </tr>
+                <!-- Zeile 2: Schriftfarbe (entspricht CSS-Variable --favcolors) -->
+                <tr>
+                    <td>Schriftfarbe:</td>
+                    <td><input type="color" id="pickerText" name="favcolors" value="#333333" /></td>
+                </tr>
+                <!-- Zeile 3: Buttonfarbe (entspricht CSS-Variable --buttoncolors) -->
+                <tr>
+                    <td>Buttonfarbe:</td>
+                    <td><input type="color" id="pickerBtn" name="buttoncolors" value="#3498db" /></td>
+                </tr>
+            </table>
+
+            <!-- Formular absenden und neue Farben dauerhaft im Flash speichern -->
+            <button class="button" type="submit">Farben anwenden</button>
+        </form>
+    </div>
+
+    <!-- Fusszeile: wird jede Sekunde von womo.js über /getDateTime aktualisiert -->
+    <footer>
+        <p>
+            Programmversion: <span id="footer_version">Lade...</span><br />
+            Datum / Uhrzeit<br />
+            <span id="footer_date">Lade...</span> / <span id="footer_time">Lade...</span>
+        </p>
+    </footer>
+    <!-- Zentrales Skript für Uhrzeit-Polling und zufällige Holzmaserung einbinden -->
+
+    <script>
+        // =====================================================================
+        // AKTUELLE FARBWERTE IN DIE FARBWÄHLER LADEN
+        // =====================================================================
+        window.addEventListener("DOMContentLoaded", () => {
+            // Eventuelle URL-Parameter auslesen (z. B. ?favcolor=%23000000&favcolors=%23ffffff...)
+            const urlParams = new URLSearchParams(window.location.search);
+
+            // Fall 1: Die Seite wurde gerade durch Absenden des Formulars neu geladen (Parameter stehen in der URL)
+            if (urlParams.has("favcolor") || urlParams.has("favcolors") || urlParams.has("buttoncolors")) {
+                if (urlParams.has("favcolor")) document.getElementById("pickerBg").value = urlParams.get("favcolor");
+                if (urlParams.has("favcolors")) document.getElementById("pickerText").value = urlParams.get("favcolors");
+                if (urlParams.has("buttoncolors")) document.getElementById("pickerBtn").value = urlParams.get("buttoncolors");
+            } else {
+                // Fall 2: Die Seite wurde frisch über das Menü geöffnet -> gespeicherte Farben vom ESP32 abrufen
+                fetch("/getLiveColors")
+                    .then((response) => response.json())
+                    .then((data) => {
+                        // Empfangene Hex-Codes ("bg", "text", "btn" aus CSS.ino) in die Farbwähler setzen
+                        if (data.bg) document.getElementById("pickerBg").value = data.bg;
+                        if (data.text) document.getElementById("pickerText").value = data.text;
+                        if (data.btn) document.getElementById("pickerBtn").value = data.btn;
+                    })
+                    .catch((err) => console.error("Fehler beim Abrufen der Live-Farben:", err));
+            }
+        });
+    </script>
+</body>
+</html>

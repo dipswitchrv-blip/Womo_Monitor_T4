@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="de" data-theme="2">
+<head>
+    <meta charset="UTF-8" />
+    <title>Womo Sprite-Exporter für LVGL (Transparent)</title>
+    <link rel="preload" href="/Segment16CRegular.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="stylesheet" type="text/css" href="/f.css" />
+    <script src="/nixie.js?v=3"></script>
+
+    <!-- Bibliotheken für PNG-Rendering und ZIP-Export -->
+    <script src="https://cloudflare.com"></script>
+    <script src="https://cloudflare.com"></script>
+
+    <style>
+        body {
+            background: #141414 !important;
+            color: #eeeeee !important;
+            font-family: sans-serif !important;
+            padding: 20px !important;
+            align-items: stretch !important;
+        }
+        .toolbar {
+            position: sticky;
+            top: 0;
+            z-index: 10000;
+            background: #222222;
+            border: 2px solid #ff6a00;
+            border-radius: 12px;
+            padding: 15px 20px;
+            margin-bottom: 25px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.8);
+        }
+        .toolbar button {
+            background: #ff6a00;
+            color: #fff;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .toolbar button:disabled {
+            background: #555;
+            cursor: wait;
+        }
+        .section-box {
+            background: #1c1c1c;
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 25px;
+        }
+        .section-box h2 {
+            all: unset;
+            display: block;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #ff9e3b;
+            margin-bottom: 14px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 8px;
+        }
+        .sprite-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            align-items: flex-end;
+        }
+        /* Karomuster nur in der Vorschau-Karte (wird NICHT mit exportiert!) */
+        .sprite-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 8px;
+            background-color: #181818;
+            background-image:
+                linear-gradient(45deg, #242424 25%, transparent 25%),
+                linear-gradient(-45deg, #242424 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #242424 75%),
+                linear-gradient(-45deg, transparent 75%, #242424 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+        }
+        .sprite-label {
+            margin-top: 6px;
+            font-family: monospace;
+            font-size: 11px;
+            color: #bbb;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        /* Isolierte Capture-Box: Komplett transparent, mit 10px Platz für Glow */
+        .capture-target {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent !important;
+            padding: 10px;
+        }
+        /* Theme-spezifische Overrides ohne Hintergrund */
+        .seg-red-theme .seg16-cell-back { color: rgba(255, 42, 31, 0.16) !important; }
+        .seg-red-theme .seg16-cell-front {
+            color: #ff2a1f !important;
+            text-shadow: 0 0 4px rgba(255, 42, 31, 0.6), 0 0 10px rgba(255, 42, 31, 0.3) !important;
+        }
+        .seg-vfd-theme .seg16-cell-back { color: rgba(24, 240, 216, 0.12) !important; }
+        .seg-vfd-theme .seg16-cell-front {
+            color: #18f0d8 !important;
+            text-shadow: 0 0 4px rgba(24, 240, 216, 0.85), 0 0 10px rgba(0, 195, 255, 0.45) !important;
+        }
+        .seg-export-cell {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            font-size: 48px;
+        }
+        .drum-export-wheel {
+            width: 36px !important;
+            height: 54px !important;
+            font-size: 36px !important;
+        }
+        .drum-export-wheel .drum-digit {
+            height: 54px !important;
+            line-height: 54px !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="toolbar">
+        <div>
+            <strong>Womo LVGL Sprite-Generator (100 % Transparent)</strong><br>
+            <span id="statusText" style="font-size: 13px; color: #aaa;">Bereit. Karomuster zeigt transparente Bereiche an.</span>
+        </div>
+        <div style="display:flex; gap:12px; align-items:center;">
+            <label style="font-size:13px; color:#ccc; margin:0;">
+                Nixie-Skalierung:
+                <input type="number" id="nixieScaleInput" value="1.5" step="0.1" min="0.8" max="2.5" style="width:70px; padding:4px; margin:0;">
+            </label>
+            <button id="exportBtn" onclick="exportAllSprites()">Transparente Sprites als ZIP</button>
+        </div>
+    </div>
+
+    <!-- 1. THEME 2: NIXIE-RÖHREN -->
+    <div class="section-box" id="nixieSection" style="--nixie-scale: 1.5;">
+        <h2>Theme 2: Nixie-Röhren (IN-14)</h2>
+        <div class="sprite-grid" id="grid-nixie"></div>
+    </div>
+
+    <!-- 2. THEME 0: 16-SEGMENT ROT -->
+    <div class="section-box seg-red-theme">
+        <h2>Theme 0: 16-Segment Cockpit (Rot)</h2>
+        <div class="sprite-grid" id="grid-seg-red"></div>
+    </div>
+
+    <!-- 3. THEME 4: 80ER VFD CYAN -->
+    <div class="section-box seg-vfd-theme">
+        <h2>Theme 4: 80er-Jahre VFD (Cyan)</h2>
+        <div class="sprite-grid" id="grid-seg-vfd"></div>
+    </div>
+
+    <!-- 4. THEME 3: STEAMPUNK WALZEN -->
+    <div class="section-box">
+        <h2>Theme 3: Steampunk Zählwerkswalzen</h2>
+        <div class="sprite-grid" id="grid-drum"></div>
+    </div>
+
+    <script>
+        const FULL_SEG = "\u0080";
+
+        const NIXIE_CHARS = [
+            { ch: " ", name: "nixie_off" },
+            { ch: "0", name: "nixie_0" },
+            { ch: "1", name: "nixie_1" },
+            { ch: "2", name: "nixie_2" },
+            { ch: "3", name: "nixie_3" },
+            { ch: "4", name: "nixie_4" },
+            { ch: "5", name: "nixie_5" },
+            { ch: "6", name: "nixie_6" },
+            { ch: "7", name: "nixie_7" },
+            { ch: "8", name: "nixie_8" },
+            { ch: "9", name: "nixie_9" },
+            { ch: "-", name: "nixie_minus" },
+            { ch: ".", name: "nixie_dot" }
+        ];
+
+        const SEG_CHARS = [
+            { ch: " ", name: "empty" },
+            ...Array.from("0123456789").map(c => ({ ch: c, name: c })),
+            ...Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ").map(c => ({ ch: c, name: c })),
+            { ch: "-", name: "minus" },
+            { ch: ".", name: "dot" },
+            { ch: ":", name: "colon" },
+            { ch: "°", name: "deg" },
+            { ch: "%", name: "pct" },
+            { ch: "/", name: "slash" },
+            { ch: "!", name: "excl" }
+        ];
+
+        const DRUM_CHARS = [
+            { ch: " ", name: "drum_empty" },
+            ...Array.from("0123456789").map(c => ({ ch: c, name: "drum_" + c })),
+            ...Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ").map(c => ({ ch: c, name: "drum_" + c })),
+            { ch: "-", name: "drum_minus" },
+            { ch: ".", name: "drum_dot" },
+            { ch: ":", name: "drum_colon" },
+            { ch: "!", name: "drum_excl" }
+        ];
+
+        function addCard(gridEl, filename, innerHtml) {
+            const card = document.createElement("div");
+            card.className = "sprite-card";
+            card.innerHTML = `
+                <div class="capture-target" data-filename="${filename}.png">${innerHtml}</div>
+                <div class="sprite-label">${filename}.png</div>
+            `;
+            gridEl.appendChild(card);
+        }
+
+        function buildAllGrids() {
+            const nixieGrid = document.getElementById("grid-nixie");
+            nixieGrid.innerHTML = "";
+            NIXIE_CHARS.forEach(item => {
+                if (item.ch === ".") {
+                    addCard(nixieGrid, item.name, `
+                        <div class="nixie-dot-wrap">
+                            <div class="nixie-dot"></div>
+                            <div class="nixie-dot-stem"></div>
+                        </div>
+                    `);
+                } else {
+                    const isActive = item.ch !== " ";
+                    addCard(nixieGrid, item.name, `
+                        <div class="nixie-unit-wrap">
+                            <div class="nixie-tip"></div>
+                            <div class="nixie-tube${isActive ? " active" : ""}">${createTubeSvg(item.ch)}</div>
+                            <div class="nixie-base"></div>
+                            <div class="nixie-pins"></div>
+                        </div>
+                    `);
+                }
+            });
+
+            [
+                { id: "grid-seg-red", prefix: "seg_red_" },
+                { id: "grid-seg-vfd", prefix: "seg_vfd_" }
+            ].forEach(themeCfg => {
+                const grid = document.getElementById(themeCfg.id);
+                grid.innerHTML = "";
+                SEG_CHARS.forEach(item => {
+                    const cleanChar = item.ch === "5" ? "S" : item.ch;
+                    const displayChar = cleanChar === " " ? "&nbsp;" : cleanChar;
+                    addCard(grid, themeCfg.prefix + item.name, `
+                        <div class="seg16-wrapper seg-export-cell">
+                            <span class="seg16-cell">
+                                <span class="seg16-cell-back">${FULL_SEG}</span>
+                                <span class="seg16-cell-front">${displayChar}</span>
+                            </span>
+                        </div>
+                    `);
+                });
+            });
+
+            const drumGrid = document.getElementById("grid-drum");
+            drumGrid.innerHTML = "";
+            DRUM_CHARS.forEach(item => {
+                const disp = item.ch === " " ? "&nbsp;" : item.ch;
+                addCard(drumGrid, item.name, `
+                    <div class="drum-wheel drum-export-wheel">
+                        <div class="drum-digit">${disp}</div>
+                    </div>
+                `);
+            });
+        }
+
+        document.getElementById("nixieScaleInput").addEventListener("input", (e) => {
+            document.getElementById("nixieSection").style.setProperty("--nixie-scale", e.target.value);
+        });
+
+        async function exportAllSprites() {
+            const btn = document.getElementById("exportBtn");
+            const status = document.getElementById("statusText");
+            btn.disabled = true;
+
+            await document.fonts.ready;
+
+            const targets = document.querySelectorAll(".capture-target");
+            const zip = new JSZip();
+
+            for (let i = 0; i < targets.length; i++) {
+                const el = targets[i];
+                const filename = el.dataset.filename;
+                status.textContent = `Rendere ${i + 1} / ${targets.length}: ${filename} ...`;
+
+                const canvas = await html2canvas(el, {
+                    backgroundColor: null,
+                    removeContainer: true,
+                    scale: 1,
+                    logging: false,
+                    useCORS: true
+                });
+
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+                zip.file(filename, blob);
+            }
+
+            status.textContent = "Erstelle ZIP-Archiv ...";
+            const zipBlob = await zip.generateAsync({ type: "blob" });
+
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(zipBlob);
+            link.download = "womo_lvgl_sprites_transparent.zip";
+            link.click();
+
+            status.textContent = `Fertig! ${targets.length} transparente PNGs heruntergeladen.`;
+            btn.disabled = false;
+        }
+
+        document.addEventListener("DOMContentLoaded", buildAllGrids);
+    </script>
+</body>
+</html>

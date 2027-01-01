@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Womo Monitor App</title>
+  <link rel="preload" href="Segment16CRegular.ttf" as="font" type="font/ttf" crossorigin />
+  <link rel="stylesheet" type="text/css" href="vars.css" />
+  <link rel="stylesheet" type="text/css" href="f.css" />
+  
+  <!-- Transport- & Router-Brücke zuerst laden -->
+  <script src="womo_transport.js"></script>
+  
+  <!-- Alle Projekt-Skripte global vorladen -->
+  <script src="chart.umd.min.js"></script>
+  <script src="womo.js"></script>
+  <script src="nixie.js"></script>
+  <script src="drum.js"></script>
+
+  <style>
+    .ble-app-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 8px;
+      background: rgba(10, 10, 10, 0.85);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid #333;
+    }
+    .ble-badge {
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: #374151;
+      color: #ffffff !important;
+      font-weight: bold;
+      font-size: 0.85rem;
+    }
+    #app-content {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Fixierte Statusleiste oben für Bluetooth-Verbindung & Home-Schnellzugriff -->
+  <div class="ble-app-bar">
+    <span id="bleStatusBadge" class="ble-badge">Modus: WLAN</span>
+    <button id="btnToggleBle" class="button" style="width:auto !important; height:34px !important; padding: 4px 14px !important; margin:0 !important; font-size:0.9rem !important;" onclick="toggleWomoBluetooth()">
+      Bluetooth verbinden
+    </button>
+    <button class="button" style="width:auto !important; height:34px !important; padding: 4px 14px !important; margin:0 !important; font-size:0.9rem !important;" onclick="navigateWomoPage('index.html')">
+      Home
+    </button>
+  </div>
+
+  <!-- Hier werden ALLE deine HTML-Seiten (index, klima, batterien, settings, farben, admin...) dynamisch hineingeladen -->
+  <div id="app-content"></div>
+
+  <script>
+    window.addEventListener("DOMContentLoaded", () => {
+      // Beim Start automatisch deine vollständige index.html laden
+      window.navigateWomoPage("index.html");
+    });
+  </script>
+</body>
+</html>

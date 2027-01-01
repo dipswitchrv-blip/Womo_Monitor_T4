@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="/womo.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel</title>
+
+    <style id="antiFlashStyle">
+        html, body { display: none !important; }
+    </style>
+
+    <link rel="stylesheet" type="text/css" href="/f.css">
+</head>
+<body>
+    <header>
+    <h1>Admin</h1>
+        <nav>
+    <a href="/" class="button" onclick="logoutAndGo(event, '/')">Home</a>
+    <a href="/settingsPage.html" class="button" onclick="logoutAndGo(event, '/settingsPage.html')">Zurück</a>
+    <a href="/adminPasswordPage.html" class="button">Admin Passwort</a>
+        </nav>
+    </header>
+<div class="wood-panel compact" style="padding: 14px 12px; margin: 12px auto">
+    <br>
+    <div class="form-group">
+        <label>Filterfaktor für Batterieanzeige<br>(Empfohlen: 20)</label>
+        <input type="number" id="FF">
+    </div>
+
+    <div class="form-group">
+        <label>Ausschaltzeit für Display in Sekunden<br>(Empfohlen: &gt;10)</label>
+        <input type="number" id="displayTimeout">
+    </div>
+
+    <div class="form-group">
+        <label>Zeitzone (Europa = 1, Portugal = 0, etc.)</label>
+        <input type="number" id="zeitZone">
+    </div>
+
+    <div class="form-group">
+        <label>Radstand vorne/hinten (in mm)</label>
+        <input type="number" id="radVH">
+    </div>
+
+    <div class="form-group">
+        <label>Radstand links/rechts (in mm)</label>
+        <input type="number" id="radLR">
+    </div>
+
+    <div class="form-group">
+        <label>Messwertdifferenz, wann die Anzeige<br>der Batterie updatet (Empfohlen: 0.03)</label>
+        <input type="number" step="0.01" id="messwertDifferenz">
+    </div>
+
+    <!-- Parameter 7: Batterie-Simulation Kippschalter -->
+    <div class="form-group">
+        <label>Batterie-Simulation<br>(Schaltet bei &gt;10V automatisch auf Real)</label>
+        <input type="hidden" id="simBat" value="0">
+        <div id="switchSimBat" class="rocker-toggle" data-state="0" onclick="toggleSimBat()" role="switch" aria-checked="false">
+            <span class="rocker-label label-on">ON</span>
+            <div class="rocker-hex">
+                <div class="rocker-ring">
+                    <div class="rocker-hole"></div>
+                </div>
+            </div>
+            <span class="rocker-label label-off">OFF</span>
+            <div class="rocker-stage">
+                <div class="rocker-arm">
+                    <div class="rocker-knob"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Parameter 8: Alarm-Buzzer Kippschalter -->
+    <div class="form-group">
+        <label>Alarm-Buzzer (Piezo)<br>(Akustische Warnung bei CO₂- oder CO-Alarm)</label>
+        <input type="hidden" id="buzzerAktiv" value="1">
+        <div id="switchBuzzerAktiv" class="rocker-toggle" data-state="1" onclick="toggleBuzzerAktiv()" role="switch" aria-checked="true">
+            <span class="rocker-label label-on">ON</span>
+            <div class="rocker-hex">
+                <div class="rocker-ring">
+                    <div class="rocker-hole"></div>
+                </div>
+            </div>
+            <span class="rocker-label label-off">OFF</span>
+            <div class="rocker-stage">
+                <div class="rocker-arm">
+                    <div class="rocker-knob"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button class="button" onclick="saveData()">SET</button>
+    <a href="/logout" class="button" onclick="logoutAndGo(event, '/login.html')">Logout</a>
+    <br>
+    </div>
+
+    <footer>
+        <p>
+            Programmversion: <span id="footer_version">Lade...</span><br />
+            Datum / Uhrzeit<br />
+            <span id="footer_date">Lade...</span> / <span id="footer_time">Lade...</span>
+        </p>
+    </footer>
+
+    <script>
+        function updateSimBatUI(val) {
+            const state = (Number(val) === 1) ? '1' : '0';
+            document.getElementById('simBat').value = state;
+            const sw = document.getElementById('switchSimBat');
+            if (sw) {
+                sw.setAttribute('data-state', state);
+                sw.setAttribute('aria-checked', state === '1' ? 'true' : 'false');
+            }
+        }
+
+        function updateBuzzerUI(val) {
+            const isAktiv = !(val === 0 || val === '0' || val === false);
+            const state = isAktiv ? '1' : '0';
+            document.getElementById('buzzerAktiv').value = state;
+            const sw = document.getElementById('switchBuzzerAktiv');
+            if (sw) {
+                sw.setAttribute('data-state', state);
+                sw.setAttribute('aria-checked', isAktiv ? 'true' : 'false');
+            }
+        }
+
+        function toggleSimBat() {
+            const current = Number(document.getElementById('simBat').value);
+            updateSimBatUI(current === 1 ? 0 : 1);
+        }
+
+        function toggleBuzzerAktiv() {
+            const current = Number(document.getElementById('buzzerAktiv').value);
+            updateBuzzerUI(current === 1 ? 0 : 1);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            fetch('/api/values')
+                .then(response => {
+                    if (response.status === 401) {
+                        window.location.href = '/login.html';
+                        throw new Error('Nicht autorisiert');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (!data || data.FF === undefined) {
+                        window.location.href = '/login.html';
+                        return;
+                    }
+
+                    document.getElementById('FF').value = data.FF;
+                    document.getElementById('displayTimeout').value = data.displayTimeout;
+                    document.getElementById('zeitZone').value = data.zeitZone;
+                    document.getElementById('radVH').value = data.radHV;
+                    document.getElementById('radLR').value = data.radLR;
+                    document.getElementById('messwertDifferenz').value = data.messwertDifferenz;
+
+                    updateSimBatUI(data.simBat ?? 0);
+                    updateBuzzerUI(data.buzzerAktiv ?? 1);
+
+                    const flashStyle = document.getElementById('antiFlashStyle');
+                    if (flashStyle) flashStyle.remove();
+                })
+                .catch(err => {
+                    console.log('Fehler beim Laden der Variablen:', err.message);
+                    window.location.href = '/login.html';
+                });
+        });
+
+        function saveData() {
+            const formData = new URLSearchParams();
+            formData.append('FF', document.getElementById('FF').value);
+            formData.append('displayTimeout', document.getElementById('displayTimeout').value);
+            formData.append('zeitZone', document.getElementById('zeitZone').value);
+            formData.append('radHV', document.getElementById('radVH').value);
+            formData.append('radLR', document.getElementById('radLR').value);
+            formData.append('messwertDifferenz', document.getElementById('messwertDifferenz').value);
+            formData.append('simBat', document.getElementById('simBat').value);
+            formData.append('buzzerAktiv', document.getElementById('buzzerAktiv').value);
+
+            fetch('/api/save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: formData.toString()
+            })
+            .then(response => {
+                if (response.ok) {
+                    alert('Einstellungen erfolgreich im Womo gespeichert!');
+                } else if (response.status === 401) {
+                    alert('Sitzung abgelaufen! Bitte neu anmelden.');
+                    window.location.href = '/login.html';
+                } else {
+                    alert('Fehler beim Speichern!');
+                }
+            })
+            .catch(err => console.error('Fehler beim Senden:', err));
+        }
+
+        function logoutAndGo(event, targetUrl) {
+            event.preventDefault();
+            fetch('/logout')
+                .catch(() => {})
+                .finally(() => {
+                    window.location.href = targetUrl;
+                });
+        }
+    </script>
+</body>
+</html>

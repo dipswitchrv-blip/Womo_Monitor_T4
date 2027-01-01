@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <script src="/womo.js"></script>
+    <!-- Zeichencodierung UTF-8 für Umlaute und Sonderzeichen -->
+    <meta charset="UTF-8">
+    <!-- Responsive Viewport-Einstellung für Smartphones und Tablets -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Seitentitel im Browser-Tab -->
+    <title>WiFi-Passwort AccessPoint</title>
+
+    <!-- Schriftart und Messing-Textur vorab in den Cache laden, damit die Neustart-Anzeige sofort erscheint -->
+    <link rel="preload" href="/Segment16CRegular.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/brass.jpg" as="image" />
+    <!-- Dynamisch eingefärbtes Stylesheet vom ESP32 laden -->
+    <link rel="stylesheet" type="text/css" href="/f.css">
+</head>
+<body>
+    <!-- =====================================================================
+         1. EINGABEBEREICH FÜR ACCESS-POINT-PASSWORT (STANDARDMÄSSIG SICHTBAR)
+         ===================================================================== -->
+      <div id="wifi-content-wrapper" style="width: 100%; text-align: center;">
+       <header>
+                <h1>WiFi Passwort AP</h1>
+                <nav>
+                    <!-- Rücksprung zur Startseite -->
+                    <a href="/" class="button">Home</a>
+                    <a href="/wifiPage.html" class="button">Zurück</a>
+                </nav>
+            </header>
+<div class="wood-panel compact" style="padding: 14px 12px; margin: 12px auto">
+        <!-- Hinweis auf den automatischen Neustart nach der Änderung -->
+        <div class="form-group" style="max-width: 320px; margin: 20px auto; line-height: 1.5;">
+            <p style="background-color:transparent !important">Nach dem Setzen wird<br>ein Neustart ausgeführt</p>
+        </div>
+
+        <!-- Feld 1: Bisheriges Access-Point-Passwort zur Verifizierung -->
+        <div class="form-group">
+            <label for="old_pwd">Altes Passwort</label>
+            <input type="password" id="old_pwd" placeholder="ALTES PASSWORT...">
+        </div>
+
+        <!-- Feld 2: Neues Access-Point-Passwort (mindestens 8 Zeichen für WPA2 erforderlich) -->
+        <div class="form-group">
+            <label for="new_pwd">Neues Passwort (mindestens 8 Zeichen)</label>
+            <input type="password" id="new_pwd" placeholder="NEUES PASSWORT...">
+        </div>
+
+        <!-- Feld 3: Wiederholung des neuen Passworts zur Tippfehler-Vermeidung -->
+        <div class="form-group">
+            <label for="new_pwd2">Neues Passwort wiederholen</label>
+            <input type="password" id="new_pwd2" placeholder="WIEDERHOLEN...">
+        </div>
+
+        <!-- Löst beim Anklicken die Client-Prüfung und das Senden über validateAndSaveWiFi() aus -->
+        <button class="button" onclick="validateAndSaveWiFi()">SET</button>
+    <br>
+    </div>
+    </div>
+    <!-- =====================================================================
+         2. 16-SEGMENT-NEUSTART-ANZEIGE (WIRD NACH BESTÄTIGUNG EINGEBLENDET)
+         ===================================================================== -->
+    <div id="success-status-container" style="display: none; width: 100%; padding-top: 15px;">
+        <div class="wood-panel">
+            <h2 style="background-image: url('/brass.jpg') !important;">Neustart läuft</h2>
+            <div class="segment-board" style="margin-top: 0;">
+                <!-- Vereinheitlichte Klasse seg16-display-box -->
+                <div class="seg16-display-box" style="flex-direction: column; gap: 8px; padding: 14px 10px; justify-content: center;">
+                    <!-- Zwei 16-Segment-Zeilen (werden durch renderWifiRestartLines() befüllt) -->
+                    <div id="wifi-restart-1" class="seg16-wrapper sys-display"></div>
+                    <div id="wifi-restart-2" class="seg16-wrapper sys-display"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fusszeile: wird jede Sekunde von womo.js über /getDateTime aktualisiert -->
+    <footer>
+        <p>
+            Programmversion: <span id="footer_version">Lade...</span><br />
+            Datum / Uhrzeit<br />
+            <span id="footer_date">Lade...</span> / <span id="footer_time">Lade...</span>
+        </p>
+    </footer>
+    <!-- Zentrales Skript für Uhrzeit-Polling und zufällige Holzmaserung einbinden -->
+    <script>
+        // =====================================================================
+        // 1. 16-SEGMENT-NEUSTARTMELDUNG VORBEREITEN
+        // =====================================================================
+        function renderWifiRestartLines() {
+            const FULL_SEG = "\u0080";               // Zeichen 128 (0x80): alle 16 Segmente schwach als Hintergrund
+            // Anzahl der Zeichen pro Zeile je nach Bildschirmbreite (14 auf Handy, 27 auf Tablet/Desktop)
+            const ZEILEN_BREITE = window.innerWidth <= 580 ? 14 : 27;
+            // Textzeilen passend zur verfügbaren Display-Breite wählen
+            const zeilen = window.innerWidth <= 580
+                ? ["WIFI-PASSWORT", "GEAENDERT! NEUSTART..."]
+                : ["WIFI-PASSWORT GEAENDERT.", "MONITOR STARTET NEU..."];
+
+            zeilen.forEach((text, idx) => {
+                const el = document.getElementById(`wifi-restart-${idx + 1}`);
+                if (!el) return;
+
+                // Text mittig innerhalb der Zeilenbreite ausrichten (Punkte belegen keine eigene Stelle)
+                const ohnePunkte = text.replace(/\./g, "").length;
+                const padLeft = Math.max(0, Math.floor((ZEILEN_BREITE - ohnePunkte) / 2));
+                const paddedText = " ".repeat(padLeft) + text;
+
+                const cells = [];
+                const chars = Array.from(paddedText);
+                let count = 0;
+
+                // Zeichen einzeln in zweischichtige 16-Segment-Zellen umwandeln
+                for (let i = 0; i < chars.length && count < ZEILEN_BREITE; i++) {
+                    let ch = chars[i];
+                    if (ch === ".") continue;        // Einzelner Punkt am Anfang wird übersprungen
+                    // Folgt ein Punkt direkt auf das Zeichen, wird er in dieselbe Zelle integriert
+                    if (i + 1 < chars.length && chars[i + 1] === ".") {
+                        ch += ".";
+                        i++;
+                    }
+                    const displayChar = (ch === " ") ? "&nbsp;" : ch;
+                    cells.push(`<span class="seg16-cell">
+                        <span class="seg16-cell-back">${FULL_SEG}</span>
+                        <span class="seg16-cell-front">${displayChar}</span>
+                    </span>`);
+                    count++;
+                }
+
+                // Restliche Stellen rechts mit leeren Hintergrund-Segmenten auffüllen
+                while (count < ZEILEN_BREITE) {
+                    cells.push(`<span class="seg16-cell">
+                        <span class="seg16-cell-back">${FULL_SEG}</span>
+                        <span class="seg16-cell-front">&nbsp;</span>
+                    </span>`);
+                    count++;
+                }
+                el.innerHTML = cells.join("");       // Fertige Zeile ins DOM schreiben
+            });
+        }
+        // =====================================================================
+        // 2. PASSWÖRTER VALIDIEREN, AN ESP32 SENDEN (/savewifi) & WEITERLEITEN
+        // =====================================================================
+        function validateAndSaveWiFi() {
+            const oldPwd = document.getElementById('old_pwd').value;
+            const newPwd = document.getElementById('new_pwd').value;
+            const newPwd2 = document.getElementById('new_pwd2').value;
+
+            // Prüfung 1: Sind alle drei Felder ausgefüllt?
+            if (!oldPwd || !newPwd || !newPwd2) {
+                alert('Bitte alle Felder vollständig ausfüllen!');
+                return;
+            }
+            // Prüfung 2: WPA2-Mindestlänge von 8 Zeichen einhalten
+            if (newPwd.length < 8) {
+                alert('Das neue Passwort muss mindestens 8 Zeichen lang sein!');
+                return;
+            }
+            // Prüfung 3: Stimmen beide neuen Passwörter überein?
+            if (newPwd !== newPwd2) {
+                alert('Die neuen Passwörter stimmen nicht überein!');
+                return;
+            }
+
+            // Sicherheitsabfrage vor Speichern und Neustart
+            if (confirm('WLAN-Daten speichern und Wohnmobil-Monitor neu starten?')) {
+                // Eingabeformular ausblenden und 16-Segment-Neustart-Board anzeigen
+                document.getElementById('wifi-content-wrapper').style.display = 'none';
+                document.getElementById('success-status-container').style.display = 'block';
+                if (typeof randomizeBrassTextures === "function") {
+                    randomizeBrassTextures();        // Messing-Textur auf dem Schild zufällig ausrichten
+                }
+
+                // Formulardaten URL-codiert verpacken (passend zu handleSaveWiFi() in WiFi.ino)
+                const formData = new URLSearchParams();
+                formData.append('old_pwd', oldPwd);
+                formData.append('new_pwd', newPwd);
+                formData.append('new_pwd2', newPwd2);
+
+                // Passwortänderung per HTTP-POST an den ESP32 senden
+                fetch('/savewifi', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: formData.toString()
+                }).catch(() => {});                  // Verbindungsabbruch beim Reboot still abfangen
+
+                // Nach 4 Sekunden automatisch zur Startseite zurückkehren
+                setTimeout(() => { window.location.href = '/'; }, 4000);
+            }
+        }
+
+        // 16-Segment-Zellen schon beim Laden der Seite im Hintergrund vorbereiten
+        document.addEventListener("DOMContentLoaded", renderWifiRestartLines);
+    </script>
+</body>
+</html>

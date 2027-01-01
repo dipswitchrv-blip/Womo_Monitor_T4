@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <script src="/womo.js"></script>
+    <!-- Zeichencodierung UTF-8 für Umlaute und Sonderzeichen -->
+    <meta charset="UTF-8">
+    <!-- Responsive Viewport-Einstellung für Smartphones und Tablets -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Seitentitel im Browser-Tab -->
+    <title>System zurücksetzen</title>
+
+    <!-- Schriftart und Messing-Textur vorab in den Cache laden, damit die Neustart-Anzeige sofort erscheint -->
+    <link rel="preload" href="/Segment16CRegular.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/brass.jpg" as="image" />
+    <!-- Zentrales Stylesheet mit den gespeicherten Nutzerfarben einbinden -->
+    <link rel="stylesheet" type="text/css" href="/f.css">
+</head>
+<body>
+    <header>
+    <!-- =====================================================================
+         1. EINGABEBEREICH FÜR PASSWORTBESTÄTIGUNG (STANDARDMÄSSIG SICHTBAR)
+         ===================================================================== -->
+    <div id="reset-content-wrapper" style="width: 100%; text-align: center;">
+        <h1>System Reset</h1>
+        <!-- Rücksprung zur Startseite -->
+        <a href="/" class="button">Home</a>
+<a href="/settingsPage.html" class="button">Zurück</a>
+        
+ <div class="wood-panel compact" style="padding: 14px 12px; margin: 12px auto">       
+     <br>
+        <!-- Hinweistext zum Ablauf des Resets -->
+        <div class="form-group" style="max-width: 320px; margin: 20px auto; line-height: 1.5;">
+            <p style="background-color: transparent !important">Beim Zurücksetzen des Systems<br>werden zuerst alle Daten gesichert<br>und danach wird neu gestartet.</p>
+        </div>
+
+        <!-- Passwortfeld zur Absicherung des System-Neustarts -->
+        <div class="form-group">
+            <label>Admin-Passwort eingeben</label>
+            <input type="password" id="adminPassword" placeholder="PASSWORT...">
+        </div>
+  <div class="form-group" style="margin-top: 12px;">
+            <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer;">
+                <input type="checkbox" id="clearBleBonds">
+                Bluetooth-Kopplungen (Bonding) mit löschen
+            </label>
+        </div>
+     
+        <!-- Löst beim Anklicken die Validierung und den Neustart über validateAndReset() aus -->
+        <button class="button" onclick="validateAndReset()">RESET</button>
+     <br>
+    </div>
+    </div>
+    <!-- =====================================================================
+         2. 16-SEGMENT-NEUSTART-ANZEIGE (WIRD NACH BESTÄTIGUNG EINGEBLENDET)
+         ===================================================================== -->
+    <div id="success-status-container" class="wood-panel" style="display: none;">
+        <h2 style="background-image: url('/brass.jpg') !important;">System-Reset läuft</h2>
+        <div class="segment-board" style="margin-top: 0;">
+            <!-- Vereinheitlichte Klasse seg16-display-box -->
+            <div class="seg16-display-box" style="flex-direction: column; gap: 8px; padding: 14px 10px;">
+                <!-- Vier 16-Segment-Zeilen (werden durch zeigeResetMeldung() mit Text befüllt) -->
+                <div id="reset-line-1" class="seg16-wrapper sys-display"></div>
+                <div id="reset-line-2" class="seg16-wrapper sys-display"></div>
+                <div id="reset-line-3" class="seg16-wrapper sys-display"></div>
+                <div id="reset-line-4" class="seg16-wrapper sys-display"></div>
+            </div>
+        </div>
+    </div>
+    </header>
+    <!-- Fusszeile: wird jede Sekunde von womo.js über /getDateTime aktualisiert -->
+    <footer>
+        <p>
+            Programmversion: <span id="footer_version">Lade...</span><br />
+            Datum / Uhrzeit<br />
+            <span id="footer_date">Lade...</span> / <span id="footer_time">Lade...</span>
+        </p>
+    </footer>
+    <!-- Zentrales Skript für Uhrzeit-Polling und zufällige Holzmaserung einbinden -->
+    <script>
+        // =====================================================================
+        // 1. 16-SEGMENT-NEUSTARTTEXT VORBEREITEN
+        // =====================================================================
+        function zeigeResetMeldung() {
+            const FULL_SEG = "\u0080";               // Zeichen 128 (0x80): alle 16 Segmente schwach als Hintergrund
+            const ZEILEN_BREITE = 28;                // Anzahl der dargestellten Zeichen pro Zeile
+            const zeilen = [
+                "WOMO-MONITOR STARTET JETZT",
+                "NEU UM DATEN ZU LADEN..."
+            ];
+
+            // Messing-Textur auf dem Schild zufällig ausrichten
+            if (typeof randomizeBrassTextures === "function") {
+                randomizeBrassTextures();
+            }
+
+            zeilen.forEach((text, idx) => {
+                const el = document.getElementById(`reset-line-${idx + 1}`);
+                if (!el) return;
+
+                // Text mittig in den 28 Stellen ausrichten (Punkte belegen im Font keine eigene Breite)
+                const ohnePunkte = text.replace(/\./g, "").length;
+                const padLeft = Math.max(0, Math.floor((ZEILEN_BREITE - ohnePunkte) / 2));
+                const paddedText = " ".repeat(padLeft) + text;
+
+                const cells = [];
+                const chars = Array.from(paddedText);
+                let count = 0;
+
+                // Zeichen einzeln in zweischichtige 16-Segment-Zellen umwandeln
+                for (let i = 0; i < chars.length && count < ZEILEN_BREITE; i++) {
+                    let ch = chars[i];
+                    if (ch === ".") continue;        // Einzelner Punkt am Anfang wird übersprungen
+                    // Folgt ein Punkt direkt auf das Zeichen, wird er in dieselbe Zelle integriert
+                    if (i + 1 < chars.length && chars[i + 1] === ".") {
+                        ch += ".";
+                        i++;
+                    }
+                    const displayChar = (ch === " ") ? "&nbsp;" : ch;
+                    cells.push(`<span class="seg16-cell">
+                        <span class="seg16-cell-back">${FULL_SEG}</span>
+                        <span class="seg16-cell-front">${displayChar}</span>
+                    </span>`);
+                    count++;
+                }
+
+                // Restliche Stellen rechts mit leeren Hintergrund-Segmenten auffüllen
+                while (count < ZEILEN_BREITE) {
+                    cells.push(`<span class="seg16-cell">
+                        <span class="seg16-cell-back">${FULL_SEG}</span>
+                        <span class="seg16-cell-front">&nbsp;</span>
+                    </span>`);
+                    count++;
+                }
+
+                el.innerHTML = cells.join("");       // Fertige Zeile ins DOM schreiben
+            });
+        }
+        // =====================================================================
+        // 2. PASSWORT VALIDIEREN, NEUSTART AUSLÖSEN & WEITERLEITEN
+        // =====================================================================
+         async function validateAndReset() {
+            const pwd = document.getElementById('adminPassword').value;
+            const clearBonds = document.getElementById('clearBleBonds')?.checked;
+
+            if (!pwd) {
+                alert('Bitte das Admin-Passwort eingeben!');
+                return;
+            }
+
+            if (!confirm('Sind Sie sicher? Das System wird jetzt neu gestartet.')) {
+                return;
+            }
+
+            const formData = new URLSearchParams();
+            formData.append('password', pwd);
+
+            if (clearBonds) {
+                try {
+                    const res = await fetch('/api/ble-clear-bonds', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: formData.toString()
+                    });
+                    const txt = await res.text();
+                    if (txt.includes('Passwort falsch')) {
+                        alert('Admin-Passwort ist falsch!');
+                        return;
+                    }
+                    localStorage.removeItem('womo_ble_device_id');
+                } catch (_) {}
+            }
+
+            document.getElementById('reset-content-wrapper').style.display = 'none';
+            document.getElementById('success-status-container').style.display = 'block';
+
+            fetch('/api/execute-system-reset', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: formData.toString()
+            }).catch(() => {});
+
+            setTimeout(() => { window.location.href = '/'; }, 4000);
+        }
+
+        // 16-Segment-Zellen schon beim Laden der Seite im Hintergrund vorbereiten
+        document.addEventListener("DOMContentLoaded", zeigeResetMeldung);
+    </script>
+</body>
+</html>
