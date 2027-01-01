@@ -2,6 +2,7 @@
 // WLAN-VERWALTUNG (ACCESS-POINT-PASSWORT & HEIMNETZWERK-SCAN)
 // =========================================================================
 extern bool connectToSpecificSavedWifi(const String& targetSsid);
+extern bool repeaterAktiv;
 
 // Verarbeitet das Formular zur Änderung des eigenen Wohnmobil-Access-Point-Passworts
 void handleSaveWiFi() {
@@ -78,17 +79,44 @@ void handleGetCurrentSSID() {
   server.send(200, "application/json", json);
 }
 
-// Scannt alle erreichbaren WLAN-Netzwerke in der Umgebung und gibt sie als JSON-Liste zurück
+// Scannt alle erreichbaren WLAN-Netzwerke, sortiert sie nach Signalstärke und filtert Duplikate
 void handleScanWifiNetze() {
-  String safeCurrent = ssids;                        // Aktuell konfigurierte SSID ebenfalls mitsenden
-  safeCurrent.replace("\"", "\\\"");                 // Anführungszeichen maskieren, damit JSON gültig bleibt
+  String safeCurrent = ssids;
+  safeCurrent.replace("\"", "\\\"");
   String json = "{\"current_ssid\":\"" + safeCurrent + "\",\"networks\":[";
 
-  int n = WiFi.scanNetworks();                       // Synchronen WLAN-Scan starten (liefert Anzahl gefundener Netze)
+  int n = WiFi.scanNetworks();
   if (n > 0) {
-    for (int i = 0; i < n; ++i) {
-      String authType;                               // Klartext-Bezeichnung der Verschlüsselung
-      // Verschlüsselungsstandard des i-ten Netzwerks in lesbaren Text übersetzen
+    // 1. Index-Array anlegen und absteigend nach Signalstärke (RSSI) sortieren
+    int idx[n];
+    for (int i = 0; i < n; ++i) idx[i] = i;
+    for (int i = 0; i < n - 1; ++i) {
+      for (int j = i + 1; j < n; ++j) {
+        if (WiFi.RSSI(idx[j]) > WiFi.RSSI(idx[i])) {
+          int tmp = idx[i];
+          idx[i] = idx[j];
+          idx[j] = tmp;
+        }
+      }
+    }
+
+    // 2. Sortiert ausgeben & doppelte SSIDs (z. B. Mesh/Repeater) überspringen (stärkstes bleibt)
+    bool firstItem = true;
+    for (int k = 0; k < n; ++k) {
+      int i = idx[k];
+      String netName = WiFi.SSID(i);
+      if (netName.length() == 0) continue; // Versteckte Netze ohne Namen ausblenden
+
+      bool duplicate = false;
+      for (int prev = 0; prev < k; ++prev) {
+        if (WiFi.SSID(idx[prev]) == netName) {
+          duplicate = true;
+          break;
+        }
+      }
+      if (duplicate) continue;
+
+      String authType;
       switch (WiFi.encryptionType(i)) {
         case WIFI_AUTH_OPEN:            authType = "offen"; break;
         case WIFI_AUTH_WEP:             authType = "WEP"; break;
@@ -100,18 +128,19 @@ void handleScanWifiNetze() {
         default:                        authType = "unbekannt"; break;
       }
 
-      String netName = WiFi.SSID(i);                 // WLAN-Name (SSID) des gefundenen Netzwerks auslesen
-      netName.replace("\"", "\\\"");                 // Sonderzeichen für JSON-Format maskieren
+      int32_t rssi = WiFi.RSSI(i);
+      int quality = constrain(2 * (rssi + 100), 0, 100);
+      netName.replace("\"", "\\\"");
 
-      // Netzwerk-Objekt an JSON-Array anhängen
-      json += "{\"name\":\"" + netName + "\",\"encryption\":\"" + authType + "\"}";
-      if (i < n - 1) json += ",";                    // Komma nach jedem Element ausser dem letzten setzen
+      if (!firstItem) json += ",";
+      firstItem = false;
+      json += "{\"name\":\"" + netName + "\",\"encryption\":\"" + authType + "\",\"rssi\":" + String(rssi) + ",\"quality\":" + String(quality) + "}";
     }
   }
-  WiFi.scanDelete();                                 // Scan-Ergebnisse aus dem RAM löschen (gibt Speicher frei)
-  json += "]}";                                      // JSON-Array und Hauptobjekt schliessen
+  WiFi.scanDelete();
+  json += "]}";
 
-  server.send(200, "application/json", json);        // Komplette Netzwerkliste an Browser senden
+  server.send(200, "application/json", json);
 }
 
 // =========================================================================
@@ -157,7 +186,9 @@ void starteWLANundOTA() {
     homeNet = false;
     WiFi.mode(WIFI_AP);
     WiFi.softAP(ssidAp, wifiPassold.c_str());
-    dnsServer.start(DNS_PORT, "*", WiFi.softAPIP());
+    if (!repeaterAktiv) {
+      dnsServer.start(DNS_PORT, "*", WiFi.softAPIP());
+    }
     D1_Print("--> AP gestartet! IP: ");
     D1_Println(WiFi.softAPIP());
   }

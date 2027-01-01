@@ -186,11 +186,13 @@
 }
             
 function getThemeBorderColor() {
-  const c = getComputedStyle(document.documentElement).getPropertyValue("--favcolors").trim();
-  if (c) return c;
-  const h1 = document.querySelector("h1");
-  return h1 ? getComputedStyle(h1).color : "#ff6a00";
-}            
+  const btn = document.querySelector("button.button");
+  if (btn) {
+    const c = getComputedStyle(btn).color;
+    if (c && c !== "rgba(0, 0, 0, 0)" && c !== "transparent") return c;
+  }
+  return "#ff6a00";
+}         
             
             function loadNetworks() {
                 const col = getThemeBorderColor();
@@ -200,6 +202,7 @@ function getThemeBorderColor() {
       const box = document.getElementById("networkList");
       if (!box) return;
       if (!data.networks || data.networks.length === 0) {
+          const col = getThemeBorderColor();
         box.innerHTML = "<div style='opacity:0.7;'>Keine Netzwerke gefunden</div>";
       } else {
         box.innerHTML = data.networks
@@ -252,20 +255,21 @@ function sendWifiData(event) {
 }
 
             function loadSavedNetworks() {
-                const col = getThemeBorderColor();
+                
                 fetch("/api/wifi-list?t=" + Date.now())
                     .then((r) => r.json())
                     .then((d) => {
-                        const cur = document.getElementById("current_ssid");
+                                            const cur = document.getElementById("current_ssid");
                         if (cur && d.active_ssid)
                             cur.innerText =
                                 d.active_ssid + (d.active_ip && d.active_ip !== "---" ? " (" + d.active_ip + ")" : "");
-                        const box = document.getElementById("savedNetworksList");
+                                        const box = document.getElementById("savedNetworksList");
                         if (!box) return;
                         if (!d.saved || !d.saved.length) {
                             box.innerHTML = "<div style='opacity:0.7;'>Keine Netze gespeichert</div>";
                             return;
                         }
+                    const col = getThemeBorderColor();
                         box.innerHTML = d.saved
                             .map((n) => {
                                 const isAct = n.ssid === d.active_ssid;

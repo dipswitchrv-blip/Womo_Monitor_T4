@@ -226,6 +226,7 @@ uint8_t Neustart = 0;
 int resets = 0;
 SET_LOOP_TASK_STACK_SIZE(16 * 1024);
 bool otaLaeuft = false;
+extern bool repeaterAktiv;
 
 #define MAX_SAVED_WIFI 8
 struct SavedWifiNet {
@@ -394,7 +395,9 @@ void backgroundTask(void *pvParameters) {
         vTaskDelay(pdMS_TO_TICKS(5));
         continue;
       }
-      dnsServer.processNextRequest();
+      if (!repeaterAktiv) {
+        dnsServer.processNextRequest();
+      }
       server.handleClient();
 #ifdef OTADEBUG
       Debug.handle();
@@ -595,7 +598,7 @@ void setup() {
 
   //erst hier wlan und ble starten
 
-  starteWLANundOTA(); //beim touchscreen entfernen
+  Connect();
   // 10. Neues 5-Zoll LVGL-Touchdisplay starten!
   // 10. I2C-Mutex erstellen & Display starten!
   i2cMutex = xSemaphoreCreateMutex();

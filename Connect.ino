@@ -1,7 +1,35 @@
 // =========================================================================
-// WLAN-VERBINDUNGSAUFBAU (CLIENT-MODUS + ACCESS-POINT-FALLBACK + ROAMING)
+// WLAN-VERBINDUNGSAUFBAU (CLIENT + AP-REPEATER/NAPT + AUTO-ROAMING)
 // =========================================================================
 #include <ESPmDNS.h>
+//#include <lwip/napt.h>
+//v#include <lwip/dns.h>
+
+extern DNSServer dnsServer;
+bool repeaterAktiv = false;
+
+// Aktiviert oder deaktiviert die Internet-Weiterleitung (NAT) für AP-Clients
+void updateWifiRepeaterMode(bool enableInternet) {
+  if (enableInternet) {
+    // Öffentlichen DNS-Server (8.8.8.8) per DHCP an verbundene AP-Clients (fixes Handy) übergeben
+    WiFi.softAPConfig(
+      IPAddress(192, 168, 4, 1),
+      IPAddress(192, 168, 4, 1),
+      IPAddress(255, 255, 255, 0),
+      IPAddress(192, 168, 4, 2),
+      IPAddress(8, 8, 8, 8)
+    );
+    WiFi.AP.enableNAPT(true);
+    dnsServer.stop(); // Captive-Portal-Umleitung pausieren, damit Internet-Domains durchgehen
+    repeaterAktiv = true;
+    D1_Println("[Repeater] NAPT-Internetweiterleitung fuer AP-Clients AKTIVIERT.");
+  } else {
+    WiFi.AP.enableNAPT(false);
+    dnsServer.start(53, "*", WiFi.softAPIP()); // Ohne Internet wieder lokales Captive Portal aktivieren
+    repeaterAktiv = false;
+    D1_Println("[Repeater] Kein externes WLAN -> AP im lokalen Portal-Modus.");
+  }
+}
 
 // Scannt die Umgebung, sucht das stärkste bekannte WLAN aus savedWifis[] und verbindet sich
 bool connectToBestSavedWifi(bool withLvglYield) {
@@ -41,7 +69,6 @@ bool connectToBestSavedWifi(bool withLvglYield) {
     IPAddress primaryDNS(192, 168, 1, 1);
     WiFi.config(local_IP, gateway, subnet, primaryDNS);
   } else {
-    // Bei Hotspot oder Campingplatz-WLAN auf dynamische IP (DHCP) umschalten
     WiFi.config(INADDR_NONE, INADDR_NONE, INADDR_NONE);
   }
 
@@ -57,9 +84,13 @@ bool connectToBestSavedWifi(bool withLvglYield) {
   }
   if (WiFi.status() == WL_CONNECTED) {
     MDNS.end();
+    delay(100);
+    WiFi.setHostname("womo");
     if (MDNS.begin("womo")) {
       MDNS.addService("http", "tcp", 80);
     }
+
+    updateWifiRepeaterMode(true);
     return true;
   }
   return false;
@@ -69,7 +100,15 @@ bool connectToBestSavedWifi(bool withLvglYield) {
 void updateWiFiRoaming() {
   static unsigned long lastRoamingScan = 0;
   if (!wlanAktiv) return;
-  if (WiFi.status() == WL_CONNECTED) return;
+
+  if (WiFi.status() == WL_CONNECTED) {
+    if (!repeaterAktiv) updateWifiRepeaterMode(true);
+    return;
+  }
+
+  if (repeaterAktiv) {
+    updateWifiRepeaterMode(false);
+  }
 
   if (millis() - lastRoamingScan >= 15000) {
     lastRoamingScan = millis();
@@ -92,7 +131,7 @@ void Connect() {
   WiFi.setSleep(false);
   WiFi.mode(WIFI_AP_STA);
 
-  // Eigenen Access Point immer parallel starten, damit das Wohnmobil-WLAN immer erreichbar bleibt
+  // Eigenen Access Point immer parallel starten
   WiFi.softAP(ssidAp, wifiPassold.c_str());
   delay(100);
   D1_Print("Access Point aktiv: ");
@@ -109,10 +148,13 @@ void Connect() {
     systemMessageW("WLAN", "Verbunden mit " + ssids, WiFi.localIP().toString());
   } else {
     homeNet = 0;
+    updateWifiRepeaterMode(false);
     D1_Println("Kein bekanntes WLAN in Reichweite -> laeuft im reinen AP-Modus (auto-roaming aktiv).");
     systemMessageW("WLAN", "Kein bekanntes WLAN gefunden", "AP-Modus aktiv");
   }
-
+  ArduinoOTA.setHostname("womo");
+  ArduinoOTA.begin();
+  server.begin();
   wlanAktiv = true;
 }
 
@@ -140,13 +182,18 @@ bool connectToSpecificSavedWifi(const String& targetSsid) {
       }
       if (WiFi.status() == WL_CONNECTED) {
         MDNS.end();
+        delay(100);
+        WiFi.setHostname("womo");
         if (MDNS.begin("womo")) {
           MDNS.addService("http", "tcp", 80);
         }
-        writeMemory(); // Letztes aktives WLAN merken
+
+        updateWifiRepeaterMode(true);
+        writeMemory();
         return true;
       }
     }
   }
+  updateWifiRepeaterMode(false);
   return false;
 }

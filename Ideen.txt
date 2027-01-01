@@ -1,0 +1,28 @@
+
+1. „Fahrzeug-Sturm- & Erschütterungs-Alarm“ (Diebstahl- / Parkplatz-Wächter)
+
+Du hast bereits den MPU6050 (Gyroskop/Beschleunigungssensor) und den Piezo-Buzzer verbaut!
+• Die Idee: Im Einstellungs-Menü (oder in der App) aktivierst du beim Verlassen des Wohnmobils den „Wächter-Modus“.
+• Wenn sich das Fahrzeug plötzlich neigt (z. B. jemand steigt ein, schaukelt am Womo oder bei starkem Sturm auf der Passhöhe), schlägt der Buzzer Alarm (oder blinkt das Display rot auf) – und in der App siehst du im Log, wann die Erschütterung war.
+
+2. „Nacht-Flüster- & Sternenhimmel-Modus“ (Automatischer Nacht-Dimmer per GPS-Sonnenuntergang)
+
+Du hast bereits GPS-Koordinaten + genaue Uhrzeit!
+• Die Idee: Aus eurem aktuellen GPS-Standort (lati, longi) und Datum berechnet der ESP32 automatisch den lokalen Sonnenuntergang und Sonnenaufgang (egal ob im Neckertal, in Nordkapp-Breiten oder in Südspanien).
+• Bei Sonnenuntergang dimmt das CrowPanel-Display automatisch auf z. B. 15 % Helligkeit herunter (und der Buzzer-Voralarm wird nachts stummgeschaltet), und morgens bei Sonnenaufgang fährt es wieder hoch.
+
+3. „Abfahrts-Checkliste“ auf dem 5-Zoll-Display (Nie wieder mit ausgefahrener Trittstufe losfahren!)
+
+Du hast GPS-Geschwindigkeit (fSpeed) und MPU6050-Neigung!
+• Die Idee: Sobald das GPS erkennt, dass ihr losfahrt (fSpeed > 5 km/h), erscheint für 10 Sekunden ein großer 16-Segment-Banner auf dem Display: CHECK: TRITTSTUFE - DACHLUKEN - GAS - KUEHLSCHRANK (mit einem Bestätigungs-Tippen auf den Screen).
+
+4. „Womo-Tacho / Trip-Computer & Höhenprofil“
+
+Du hast GPS (fSpeed, muM, Koordinaten) und BME680-Luftdruck!
+• Die Idee: Ein kleiner Tageskilometerzähler (Trip A / Trip B), Höchstgeschwindigkeit, maximal erreichte Passhöhe (muM) und eine Wettertrend-Vorhersage (aus dem Luftdruckverlauf der letzten 3 Stunden: fallender Luftdruck = Wetterumschwung / Föhnsturm im Anmarsch).
+
+5. „Easter-Egg / Retro-Boot-Sound & K.I.T.T.-Scanner“ auf dem CrowPanel
+
+Du hast einen Piezo-Buzzer und ein 800×480-Display im 80er-Jahre-16-Segment-Look!
+• Die Idee: Beim Einschalten (oder als versteckter Tipp auf die Versionsnummer) spielt der Buzzer eine kurze 3-Ton-Retro-Melodie (oder ein „Knight Rider“-Lauflicht flitzt über die 16-Segment-Balken), während alle Segmente wie beim DeLorean aus Zurück in die Zukunft hochzählen.
+Welche dieser Ideen würdest du am liebsten direkt umsetzen – oder soll ich dir eine davon (z. B. den Wächter-Modus über MPU6050, die Abfahrts-Checkliste bei > 5 km/h oder die Luftdruck-Wetterprognose) direkt in dein Projekt einbauen?
