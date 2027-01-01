@@ -189,6 +189,14 @@ bool connectToSpecificSavedWifi(const String& targetSsid) {
         }
 
         updateWifiRepeaterMode(true);
+        // Ausgewähltes WLAN an Position 0 (höchste Priorität) schieben
+        if (s > 0) {
+          SavedWifiNet chosen = savedWifis[s];
+          for (uint8_t j = s; j > 0; j--) {
+            savedWifis[j] = savedWifis[j - 1];
+          }
+          savedWifis[0] = chosen;
+        }
         writeMemory();
         return true;
       }

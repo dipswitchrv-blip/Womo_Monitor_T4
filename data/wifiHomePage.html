@@ -199,6 +199,10 @@ function getThemeBorderColor() {
   fetch("/scanWifiNetze?t=" + Date.now())
     .then((response) => response.json())
     .then((data) => {
+         if (data.scanning) {
+        setTimeout(loadNetworks, 1500);
+        return;
+      }
       const box = document.getElementById("networkList");
       if (!box) return;
       if (!data.networks || data.networks.length === 0) {
@@ -210,7 +214,7 @@ function getThemeBorderColor() {
             const esc = net.name.replace(/'/g, "\\'");
             return `<div onclick="selectFoundWifi('${esc}')" style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;margin:6px 0;border: 1px solid ${col} !important;border-radius:12px;cursor:pointer;color:var(--favcolors,#fff);">
               <span style="font-size:15px;text-align:left;">${net.name}</span>
-              <small style="opacity:0.85;font-size:12px;display:inline-flex;align-items:center;">${net.encryption}${renderSignalBars(net.quality)}</small>
+             <small style="opacity:0.85;font-size:12px;display:inline-flex;align-items:center;">${net.encryption}${renderSignalBars(net.q ?? net.quality)}</small>
             </div>`;
           })
           .join("");
