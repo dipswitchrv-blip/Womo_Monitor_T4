@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <script src="/womo.js"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Farben einstellen</title>
+    <link rel="stylesheet" type="text/css" href="f.css" />
+</head>
+<body>
+    <header>
+        <h1>Farben einstellen</h1>
+        <nav>
+            <a href="/" class="button">Home</a>
+            <a href="/settingsPage.html" class="button">Zurück</a>
+        </nav>
+    </header>
+
+    <div class="wood-panel compact" style="padding: 18px 14px; margin: 12px auto;">
+        <form id="farbenForm" onsubmit="return false;">
+            <br>
+            <table style="width:60%">
+                <tr>
+                    <td>Hintergrundfarbe:</td>
+                    <td><input type="color" id="pickerBg" name="favcolor" value="#f5f6fa" /></td>
+                </tr>
+                <tr>
+                    <td>Schriftfarbe:</td>
+                    <td><input type="color" id="pickerText" name="favcolors" value="#333333" /></td>
+                </tr>
+                <tr>
+                    <td>Buttonfarbe:</td>
+                    <td><input type="color" id="pickerBtn" name="buttoncolors" value="#3498db" /></td>
+                </tr>
+            </table>
+
+            <button class="button" type="button" onclick="saveWomoColors()">Farben anwenden</button>
+        </form>
+        <p id="colorSaveStatus" style="margin-top: 10px; font-weight: bold;"></p>
+    </div>
+
+    <footer>
+        <p>
+            Programmversion: <span id="footer_version">Lade...</span><br />
+            Datum / Uhrzeit<br />
+            <span id="footer_date">Lade...</span> / <span id="footer_time">Lade...</span>
+        </p>
+    </footer>
+
+    <script>
+        async function saveWomoColors() {
+            const bg   = document.getElementById("pickerBg").value;
+            const text = document.getElementById("pickerText").value;
+            const btn  = document.getElementById("pickerBtn").value;
+            const statusEl = document.getElementById("colorSaveStatus");
+
+            if (statusEl) statusEl.textContent = "Speichere Farben...";
+
+            // 1. Sofort lokal in der App anwenden
+            document.documentElement.style.setProperty("--favcolor", bg);
+            document.documentElement.style.setProperty("--favcolors", text);
+            document.documentElement.style.setProperty("--buttoncolors", btn);
+
+            // 2. Über WLAN oder Bluetooth an den ESP32-S3 senden
+            const query = `favcolor=${encodeURIComponent(bg)}&favcolors=${encodeURIComponent(text)}&buttoncolors=${encodeURIComponent(btn)}`;
+            try {
+                await fetch(`/farbenPage.html?${query}`);
+                if (typeof window.syncAppColorsFromEsp === "function") {
+                    await window.syncAppColorsFromEsp();
+                }
+                if (statusEl) statusEl.textContent = "Farben gespeichert!";
+            } catch (err) {
+                console.error("Fehler beim Speichern der Farben:", err);
+                if (statusEl) statusEl.textContent = "Fehler beim Speichern!";
+            }
+        }
+
+        // Aktuelle Farbwerte beim Öffnen der Seite vom ESP32 laden
+        (function loadInitialColors() {
+            fetch("/getLiveColors")
+                .then((response) => response.json())
+                .then((data) => {
+                    if (data.bg)   document.getElementById("pickerBg").value = data.bg;
+                    if (data.text) document.getElementById("pickerText").value = data.text;
+                    if (data.btn)  document.getElementById("pickerBtn").value = data.btn;
+                })
+                .catch((err) => console.error("Fehler beim Abrufen der Live-Farben:", err));
+        })();
+    </script>
+</body>
+</html>

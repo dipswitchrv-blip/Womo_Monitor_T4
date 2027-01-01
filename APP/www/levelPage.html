@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nivelierung</title>
+    <script>document.documentElement.setAttribute("data-theme", localStorage.getItem("womo_global_theme") || "3");</script>
+    <link rel="stylesheet" type="text/css" href="/vars.css" />
+    <link rel="stylesheet" type="text/css" href="f.css" />
+    <script src="/womo.js"></script>
+</head>
+<body>
+    <header>
+        <h1>Nivelierung</h1>
+        <nav>
+            <a href="/" class="button">Home</a>
+        </nav>
+    </header>
+
+    <div class="wood-panel compact">
+        <!-- ANSICHT A: DOSENLIBELLE (THEMES 1, 2 & STEAMPUNK-TASCHENUHR IN THEME 3) -->
+        <div id="level-classic-wrap">
+            <h2>Wasserwaage</h2>
+
+            <div class="sp-level-stage">
+                <!-- Steampunk Taschenuhr-Gehäuse & Zahnräder im Hintergrund (nur Theme 3) -->
+                <svg class="sp-level-frame-svg" viewBox="0 0 300 325">
+                    <defs>
+                        <linearGradient id="spLvlBronze" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#b88446" />
+                            <stop offset="30%" stop-color="#6e4720" />
+                            <stop offset="55%" stop-color="#cfa063" />
+                            <stop offset="80%" stop-color="#4a2e12" />
+                            <stop offset="100%" stop-color="#8c5b28" />
+                        </linearGradient>
+                        <linearGradient id="spLvlGold" x1="15%" y1="10%" x2="85%" y2="90%">
+                            <stop offset="0%" stop-color="#f0c878" />
+                            <stop offset="35%" stop-color="#9e6d30" />
+                            <stop offset="65%" stop-color="#e3b664" />
+                            <stop offset="100%" stop-color="#573712" />
+                        </linearGradient>
+                        <linearGradient id="spLvlCopper" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#3b1d0b" />
+                            <stop offset="35%" stop-color="#b86b35" />
+                            <stop offset="55%" stop-color="#e69e67" />
+                            <stop offset="85%" stop-color="#693614" />
+                            <stop offset="100%" stop-color="#2b1305" />
+                        </linearGradient>
+                        <filter id="spLvlShadow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feDropShadow dx="1.5" dy="3" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.85" />
+                        </filter>
+                        <g id="spLvlGear">
+                            <circle cx="0" cy="0" r="24" fill="none" stroke="url(#spLvlGold)" stroke-width="5.5" stroke-dasharray="4.2 3.3" />
+                            <circle cx="0" cy="0" r="20" fill="none" stroke="url(#spLvlBronze)" stroke-width="3.5" />
+                            <line x1="-19" y1="0" x2="19" y2="0" stroke="url(#spLvlGold)" stroke-width="3" />
+                            <line x1="0" y1="-19" x2="0" y2="19" stroke="url(#spLvlGold)" stroke-width="3" />
+                            <circle cx="0" cy="0" r="7" fill="url(#spLvlGold)" stroke="#2b1907" stroke-width="1.2" />
+                        </g>
+                    </defs>
+
+                    <!-- Krone & Bügel -->
+                    <g filter="url(#spLvlShadow)">
+                        <circle cx="150" cy="24" r="18" fill="none" stroke="url(#spLvlGold)" stroke-width="6.5" />
+                        <rect x="139" y="37" width="22" height="12" rx="3" fill="url(#spLvlBronze)" stroke="#291707" stroke-width="1.5" />
+                        <rect x="135" y="47" width="30" height="8" rx="2" fill="url(#spLvlGold)" stroke="#291707" stroke-width="1.5" />
+                    </g>
+
+                    <!-- Kupferrohre links & rechts -->
+                    <g filter="url(#spLvlShadow)">
+                        <path d="M 52 95 C 24 108, 18 145, 22 185 C 26 225, 42 255, 74 275" fill="none" stroke="url(#spLvlCopper)" stroke-width="11" stroke-linecap="round" />
+                        <rect x="17" y="132" width="14" height="7" rx="2" transform="rotate(-12 24 135)" fill="url(#spLvlGold)" stroke="#241305" stroke-width="1" />
+                        <rect x="17" y="195" width="14" height="7" rx="2" transform="rotate(14 24 198)" fill="url(#spLvlGold)" stroke="#241305" stroke-width="1" />
+                        <path d="M 248 95 C 276 108, 282 145, 278 185 C 274 225, 258 255, 226 275" fill="none" stroke="url(#spLvlCopper)" stroke-width="11" stroke-linecap="round" />
+                        <rect x="269" y="132" width="14" height="7" rx="2" transform="rotate(12 276 135)" fill="url(#spLvlGold)" stroke="#241305" stroke-width="1" />
+                        <rect x="269" y="195" width="14" height="7" rx="2" transform="rotate(-14 276 198)" fill="url(#spLvlGold)" stroke="#241305" stroke-width="1" />
+                    </g>
+
+                    <!-- Sockel unten -->
+                    <g filter="url(#spLvlShadow)">
+                        <path d="M 78 262 Q 95 304 150 314 Q 205 304 222 262 Z" fill="url(#spLvlBronze)" stroke="#261406" stroke-width="2" />
+                        <path d="M 96 270 Q 150 305 204 270" fill="none" stroke="url(#spLvlGold)" stroke-width="2.5" />
+                        <circle cx="150" cy="296" r="4.5" fill="url(#spLvlGold)" stroke="#261406" stroke-width="1" />
+                    </g>
+
+                    <!-- Äußere Lünette & dunkler Kesselboden -->
+                    <circle cx="150" cy="168" r="118" fill="url(#spLvlBronze)" stroke="#241305" stroke-width="2.5" filter="url(#spLvlShadow)" />
+                    <circle cx="150" cy="168" r="109" fill="none" stroke="url(#spLvlGold)" stroke-width="15" />
+                    <circle cx="150" cy="168" r="116.5" fill="none" stroke="#1f1004" stroke-width="1.5" />
+                    <circle cx="150" cy="168" r="101.5" fill="none" stroke="#1f1004" stroke-width="1.5" />
+                    <circle cx="150" cy="168" r="100" fill="#1c0d04" />
+
+                    <!-- Zahnräder unter dem Rostwasser -->
+                    <g transform="translate(150, 168)" opacity="0.55">
+                        <g class="sp-cog-cw" transform="scale(1.45)"><use href="#spLvlGear" /></g>
+                        <g transform="translate(-38, -28)"><g class="sp-cog-ccw" transform="scale(0.85)"><use href="#spLvlGear" /></g></g>
+                        <g transform="translate(42, 12)"><g class="sp-cog-ccw" transform="scale(0.9)"><use href="#spLvlGear" /></g></g>
+                    </g>
+                </svg>
+
+                <div class="app-container">
+                    <div class="level-housing">
+                        <div class="level-fluid">
+                            <div class="axis-h"></div>
+                            <div class="axis-v"></div>
+                            <div class="ring ring-1"></div>
+                            <div class="ring ring-2"></div>
+                            <div class="ring ring-3"></div>
+                            <div class="ring ring-center"></div>
+
+                            <div class="scale-label label-t1">1°</div>
+                            <div class="scale-label label-t2">2°</div>
+                            <div class="scale-label label-t3">3°</div>
+                            <div class="scale-label label-b1">1°</div>
+                            <div class="scale-label label-b2">2°</div>
+                            <div class="scale-label label-b3">3°</div>
+                            <div class="scale-label label-r1">1°</div>
+                            <div class="scale-label label-r2">2°</div>
+                            <div class="scale-label label-r3">3°</div>
+                            <div class="scale-label label-l1">1°</div>
+                            <div class="scale-label label-l2">2°</div>
+                            <div class="scale-label label-l3">3°</div>
+
+                            <div class="air-bubble" id="ball"></div>
+                            <div class="glass-glare"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="app-container">
+                <div class="digital-display">
+                    <div class="val-card">
+                        <span class="axis-name">Hinten / Vorne</span>
+                        <span class="axis-num" id="x_val">0 cm</span>
+                    </div>
+                    <div class="val-card">
+                        <span class="axis-name">Links / Rechts</span>
+                        <span class="axis-num" id="y_val">0 cm</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ANSICHT B: 3D-KUGEL-INCLINOMETER (THEME 0 ROT & THEME 4 VFD-TÜRKIS) -->
+        <div id="level-vfd-wrap" style="display: none;">
+            <h2>Längsneigung</h2>
+            <div class="app-container" style="margin: 14px auto 26px auto !important;">
+                <div style="width: 265px; height: 265px; margin: 0 auto;">
+                    <canvas id="pitchCanvas" width="280" height="280" style="width: 100%; height: 100%; display: block; background: transparent;"></canvas>
+                </div>
+            </div>
+
+            <h2>Querneigung</h2>
+            <div class="app-container" style="margin: 14px auto 24px auto !important;">
+                <div style="width: 265px; height: 265px; margin: 0 auto;">
+                    <canvas id="rollCanvas" width="280" height="280" style="width: 100%; height: 100%; display: block; background: transparent;"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="app-container" style="margin-top: 4px !important;">
+            <div class="status-indicator" id="status" style="background-color: transparent !important">MESSUNG AKTIV</div>
+        </div>
+        <button class="cal-btn" onclick="nullstellen()">WAAGE EINNULLEN</button>
+    </div>
+
+    <footer>
+        <p>
+            Programmversion: <span id="footer_version">Lade...</span><br />
+            Datum / Uhrzeit<br />
+            <span id="footer_date">Lade...</span> / <span id="footer_time">Lade...</span>
+        </p>
+    </footer>
+       <script>
+        (function() {
+            let curPitch = 0, curRoll = 0, tgtPitch = 0, tgtRoll = 0;
+            let curCmX = 0, curCmY = 0, womoIsLevel = false;
+            let levelAnimActive = true;
+
+            window.nullstellen = function() {
+                if (confirm("Möchten Sie die Wasserwaage in der aktuellen Position auf Null setzen?")) {
+                    fetch("/setZero")
+                        .then((response) => response.json())
+                        .then(() => alert("Wasserwaage erfolgreich eingenullt!"))
+                        .catch(() => alert("Fehler beim Kalibrieren!"));
+                }
+            };
+
+            function getInclinometerPalette() {
+                const isRed = String(window.getGlobalTheme()) === "0";
+                return isRed
+                    ? { primary: "#ff2a1f", glow: "rgba(255, 42, 31, 0.75)", sky: "#240707", ground: "#120303", shell: "#1a0808", rim: "#4d1919", cabin: "#160303" }
+                    : { primary: "#18f0d8", glow: "rgba(24, 240, 216, 0.75)", sky: "#062328", ground: "#031114", shell: "#071418", rim: "#1c4b52", cabin: "#031014" };
+            }
+
+            window.aktualisiereLevelAnsicht = function() {
+                const classicWrap = document.getElementById("level-classic-wrap");
+                const vfdWrap = document.getElementById("level-vfd-wrap");
+                if (!classicWrap || !vfdWrap) return;
+
+                const t = String(window.getGlobalTheme());
+                const isCockpit = (t === "0" || t === "4");
+                classicWrap.style.display = isCockpit ? "none" : "block";
+                vfdWrap.style.display = isCockpit ? "block" : "none";
+            };
+
+            function drawWomoSide(ctx, pal) {
+                ctx.save();
+                ctx.fillStyle = pal.primary; ctx.strokeStyle = pal.cabin; ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(-48, 10); ctx.lineTo(-48, -20); ctx.quadraticCurveTo(-48, -25, -42, -25);
+                ctx.lineTo(12, -25); ctx.quadraticCurveTo(22, -25, 29, -13); ctx.lineTo(45, -9);
+                ctx.quadraticCurveTo(50, -7, 50, 0); ctx.lineTo(50, 10); ctx.closePath();
+                ctx.fill(); ctx.stroke();
+
+                ctx.fillStyle = pal.cabin;
+                ctx.fillRect(-45, -3, 72, 2.5); ctx.fillRect(-37, -18, 15, 9); ctx.fillRect(-15, -18, 15, 9);
+                ctx.beginPath(); ctx.moveTo(19, -18); ctx.lineTo(28, -11); ctx.lineTo(41, -8); ctx.lineTo(41, -3); ctx.lineTo(19, -3); ctx.closePath(); ctx.fill();
+
+                [-28, 30].forEach((wx) => {
+                    ctx.beginPath(); ctx.arc(wx, 12, 8.5, 0, Math.PI * 2);
+                    ctx.fillStyle = "#04080a"; ctx.fill(); ctx.strokeStyle = pal.primary; ctx.lineWidth = 1.5; ctx.stroke();
+                });
+                ctx.restore();
+            }
+
+            function drawWomoRear(ctx, pal) {
+                ctx.save();
+                ctx.fillStyle = pal.primary; ctx.strokeStyle = pal.cabin; ctx.lineWidth = 1.6;
+                ctx.beginPath(); ctx.roundRect(-28, -28, 56, 38, 4); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = pal.cabin; ctx.fillRect(-16, -20, 32, 11); ctx.fillRect(-26, -3, 52, 2.5);
+                ctx.fillStyle = "#ff9e1b"; ctx.fillRect(-25, 2, 8, 4); ctx.fillRect(17, 2, 8, 4);
+                ctx.fillStyle = "#04080a"; ctx.fillRect(-25, 10, 9, 9); ctx.fillRect(16, 10, 9, 9);
+                ctx.restore();
+            }
+
+            function drawSingleVfdInclinometer(ctx, cx, cy, realDeg, cmVal, isSide) {
+                const pal = getInclinometerPalette();
+                const isRed = String(window.getGlobalTheme()) === "0";
+                const rOuter = 132, rSphere = rOuter - 18, rArcInner = rSphere - 26, rArcOuter = rSphere - 4;
+                const maxSpan = (44 * Math.PI) / 180;
+                const visualDeg = realDeg * 3.5;
+
+                ctx.beginPath(); ctx.arc(cx, cy, rOuter, 0, Math.PI * 2);
+                ctx.fillStyle = isRed ? "#160707" : "#1f2429"; ctx.fill();
+
+                ctx.save();
+                ctx.lineWidth = 3.5;
+                ctx.strokeStyle = womoIsLevel ? "#22c55e" : "#ff2a1f";
+                ctx.shadowColor = womoIsLevel ? "rgba(34, 197, 94, 0.7)" : "rgba(255, 42, 31, 0.7)";
+                ctx.shadowBlur = 8; ctx.stroke();
+                ctx.restore();
+
+                for (let a = 45; a < 360; a += 90) {
+                    const rad = (a * Math.PI) / 180;
+                    ctx.beginPath();
+                    ctx.arc(cx + Math.cos(rad) * (rOuter - 9), cy + Math.sin(rad) * (rOuter - 9), 4, 0, Math.PI * 2);
+                    ctx.fillStyle = "#525c68"; ctx.fill();
+                }
+
+                ctx.save();
+                ctx.beginPath(); ctx.arc(cx, cy, rSphere, 0, Math.PI * 2); ctx.clip();
+                ctx.fillStyle = pal.sky; ctx.fillRect(cx - rSphere, cy - rSphere, rSphere * 2, rSphere);
+                ctx.fillStyle = pal.ground; ctx.fillRect(cx - rSphere, cy, rSphere * 2, rSphere);
+
+                ctx.save(); ctx.translate(cx, cy);
+                [-30, 30].forEach((latDeg) => {
+                    const yOff = Math.sin((latDeg * Math.PI) / 180) * (rSphere * 0.94);
+                    const xHalf = Math.cos((latDeg * Math.PI) / 180) * (rSphere * 0.94);
+                    ctx.beginPath(); ctx.moveTo(-xHalf, yOff); ctx.lineTo(xHalf, yOff);
+                    ctx.strokeStyle = pal.glow; ctx.globalAlpha = 0.16; ctx.lineWidth = 1; ctx.stroke();
+                });
+                [-55, -28, 0, 28, 55].forEach((lonDeg) => {
+                    const lonRad = (lonDeg * Math.PI) / 180;
+                    ctx.beginPath();
+                    for (let latDeg = -80; latDeg <= 80; latDeg += 5) {
+                        const latRad = (latDeg * Math.PI) / 180;
+                        const px = Math.cos(latRad) * Math.sin(lonRad) * (rSphere * 0.94);
+                        const py = Math.sin(latRad) * (rSphere * 0.94);
+                        if (latDeg === -80) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                    }
+                    ctx.strokeStyle = pal.glow; ctx.globalAlpha = lonDeg === 0 ? 0.25 : 0.14; ctx.lineWidth = 1; ctx.stroke();
+                });
+                ctx.restore();
+
+                ctx.strokeStyle = womoIsLevel ? "#22c55e" : pal.primary; ctx.lineWidth = 1.8;
+                ctx.beginPath(); ctx.moveTo(cx - rArcInner, cy); ctx.lineTo(cx + rArcInner, cy); ctx.stroke();
+
+                [0, Math.PI].forEach((baseAngle) => {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, rArcOuter, baseAngle - maxSpan, baseAngle + maxSpan);
+                    ctx.arc(cx, cy, rArcInner, baseAngle + maxSpan, baseAngle - maxSpan, true);
+                    ctx.closePath(); ctx.fillStyle = pal.shell; ctx.fill();
+                    ctx.strokeStyle = pal.rim; ctx.lineWidth = 1.2; ctx.stroke();
+
+                    for (let step = -20; step <= 20; step += 2.5) {
+                        const a = baseAngle + (step / 20) * maxSpan;
+                        const isMajor = step % 5 === 0;
+                        const r1 = isMajor ? rArcInner + 2 : rArcInner + 7;
+                        const r2 = rArcOuter - 2;
+                        ctx.beginPath();
+                        ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+                        ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+                        ctx.strokeStyle = step === 0 ? "#22c55e" : pal.glow;
+                        ctx.lineWidth = step === 0 ? 2.4 : isMajor ? 1.5 : 1; ctx.stroke();
+
+                        if (step === 0 || Math.abs(step) === 10 || Math.abs(step) === 20) {
+                            const degLabel = Math.abs(step) === 20 ? "6°" : Math.abs(step) === 10 ? "3°" : "0°";
+                            const rText = rArcInner - 12;
+                            ctx.fillStyle = step === 0 ? "#22c55e" : pal.primary;
+                            ctx.font = "bold 10px monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+                            ctx.fillText(degLabel, cx + Math.cos(a) * rText, cy + Math.sin(a) * rText);
+                        }
+                    }
+                    ctx.restore();
+                });
+
+                const clampedScale = Math.max(-20, Math.min(20, visualDeg));
+                const aRight = (clampedScale / 20) * maxSpan;
+                [aRight, Math.PI + aRight].forEach((ang) => {
+                    ctx.beginPath();
+                    ctx.moveTo(cx + Math.cos(ang) * (rArcInner + 1), cy + Math.sin(ang) * (rArcInner + 1));
+                    ctx.lineTo(cx + Math.cos(ang) * (rArcOuter - 1), cy + Math.sin(ang) * (rArcOuter - 1));
+                    ctx.strokeStyle = "#ff9e1b"; ctx.lineWidth = 3; ctx.stroke();
+                });
+
+                const clampedVisual = Math.max(-35, Math.min(35, visualDeg));
+                ctx.save(); ctx.translate(cx, cy - 2); ctx.rotate((clampedVisual * Math.PI) / 180); ctx.scale(1.12, 1.12);
+                if (isSide) drawWomoSide(ctx, pal); else drawWomoRear(ctx, pal);
+                ctx.restore();
+
+                ctx.fillStyle = pal.primary; ctx.font = "bold 17px monospace"; ctx.textAlign = "center";
+                ctx.fillText(Math.abs(realDeg).toFixed(1) + "°", cx, cy - 68);
+                ctx.font = "bold 19px monospace";
+                ctx.fillStyle = Math.abs(cmVal) >= 5 ? "#ff2a1f" : "#22c55e";
+                ctx.fillText((cmVal > 0 ? "+" : "") + cmVal + " cm", cx, cy + 76);
+                ctx.restore();
+
+                ctx.beginPath(); ctx.arc(cx, cy, rSphere, 0, Math.PI * 2);
+                ctx.strokeStyle = pal.rim; ctx.lineWidth = 1.5; ctx.stroke();
+            }
+
+            function renderInclinometerLoop() {
+                const pCanvas = document.getElementById("pitchCanvas");
+                if (!pCanvas) {
+                    levelAnimActive = false;
+                    return; // Seite wurde verlassen -> Animation sauber beenden
+                }
+                const t = String(window.getGlobalTheme());
+                if (t === "0" || t === "4") {
+                    curPitch += (tgtPitch - curPitch) * 0.18;
+                    curRoll += (tgtRoll - curRoll) * 0.18;
+                    const ctxP = pCanvas.getContext("2d");
+                    ctxP.clearRect(0, 0, pCanvas.width, pCanvas.height);
+                    drawSingleVfdInclinometer(ctxP, 140, 140, curPitch, curCmX, true);
+
+                    const rCanvas = document.getElementById("rollCanvas");
+                    if (rCanvas) {
+                        const ctxR = rCanvas.getContext("2d");
+                        ctxR.clearRect(0, 0, rCanvas.width, rCanvas.height);
+                        drawSingleVfdInclinometer(ctxR, 140, 140, curRoll, curCmY, false);
+                    }
+                }
+                if (levelAnimActive) requestAnimationFrame(renderInclinometerLoop);
+            }
+
+            window.fetchLevelData = function() {
+                const xEl = document.getElementById("x_val");
+                const yEl = document.getElementById("y_val");
+                const statusEl = document.getElementById("status");
+                if (!xEl || !yEl || !statusEl) return;
+
+                fetch("/liveData")
+                    .then((response) => response.json())
+                    .then((data) => {
+                        curCmX = Number(data.vh_cm) || 0;
+                        curCmY = Number(data.lr_cm) || 0;
+                        const rawX = Number(data.x) || 0, rawY = Number(data.y) || 0;
+                        const realDegX = Math.asin(Math.max(-1, Math.min(1, rawX / 9.81))) * (180 / Math.PI);
+                        const realDegY = Math.asin(Math.max(-1, Math.min(1, rawY / 9.81))) * (180 / Math.PI);
+
+                        xEl.innerText = (curCmX > 0 ? "+" : "") + curCmX + " cm";
+                        yEl.innerText = (curCmY > 0 ? "+" : "") + curCmY + " cm";
+
+                        const ball = document.getElementById("ball");
+                        if (ball) {
+                            ball.style.left = Math.min(Math.max(50 + realDegX * 8, 10), 90) + "%";
+                            ball.style.top = Math.min(Math.max(50 + realDegY * 8, 10), 90) + "%";
+                        }
+
+                        tgtPitch = -realDegX;
+                        tgtRoll = -realDegY;
+
+                        statusEl.innerText = (data.hinweis || "MESSUNG AKTIV").toUpperCase();
+                        womoIsLevel = Math.abs(rawX) < 0.10 && Math.abs(rawY) < 0.15;
+
+                        if (womoIsLevel) {
+                            statusEl.style.background = "#059669";
+                            if (ball) ball.classList.add("ok");
+                        } else {
+                            statusEl.style.background = "#1e293b";
+                            if (ball) ball.classList.remove("ok");
+                        }
+                    })
+                    .catch(() => {
+                        statusEl.innerText = "VERBINDUNG VERLOREN";
+                        statusEl.style.background = "#b91c1c";
+                    });
+            };
+
+            window.removeEventListener("womoThemeChanged", window.aktualisiereLevelAnsicht);
+            window.addEventListener("womoThemeChanged", window.aktualisiereLevelAnsicht);
+
+            aktualisiereLevelAnsicht();
+            requestAnimationFrame(renderInclinometerLoop);
+            window.fetchLevelData();
+            setInterval(window.fetchLevelData, 300);
+        })();
+    </script>
+
+</body>
+</html>

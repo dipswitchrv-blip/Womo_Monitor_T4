@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Womo-Monitor</title>
+    <script src="/womo.js"></script>
+    <link rel="stylesheet" type="text/css" href="/vars.css" />
+    <link rel="stylesheet" type="text/css" href="/f.css" />
+    
+    </head>
+<body>
+    <header>
+        <h1>Womo-Monitor</h1>
+    </header>
+           <div class="wood-panel compact">
+               <h2>Hauptmenue</h2>
+        <nav class="nav-container-vertical">
+            <a href="klima.html" class="button">Wohnraum</a>
+            <a href="levelPage.html" class="button">Wasserwaage</a>
+            <a href="gpsPage.html" class="button">GPS</a>
+            <a href="kompassPage.html" class="button">Kompass</a>
+            <a href="batteriePage.html" class="button">Batterien</a>
+            <a href="settingsPage.html" class="button">Einstellungen</a>
+            <a href="checkPage.html" class="button">Checkliste</a>
+            <a href="infoPage.html" class="button">Infos</a>
+        </nav>
+
+        <h2>Design-Theme</h2>
+ <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <button type="button" class="button theme-btn" data-theme-id="1" onclick="setGlobalTheme(1)" style="width: 100% !important; margin: 2px 0 !important; font-size: 14px !important; white-space: nowrap; padding: 10px 4px !important;">Analog</button>
+            <button type="button" class="button theme-btn" data-theme-id="0" onclick="setGlobalTheme(0)" style="width: 100% !important; margin: 2px 0 !important; font-size: 14px !important; white-space: nowrap; padding: 10px 4px !important;">16-Segment</button>
+            <button type="button" class="button theme-btn" data-theme-id="2" onclick="setGlobalTheme(2)" style="width: 100% !important; margin: 2px 0 !important; font-size: 14px !important; white-space: nowrap; padding: 10px 4px !important;">Nixie</button>
+            <button type="button" class="button theme-btn" data-theme-id="3" onclick="setGlobalTheme(3)" style="width: 100% !important; margin: 2px 0 !important; font-size: 14px !important; white-space: nowrap; padding: 10px 4px !important;">Steampunk</button>
+            <button type="button" class="button theme-btn" data-theme-id="4" onclick="setGlobalTheme(4)" style="width: 100% !important; margin: 2px 0 !important; font-size: 14px !important; white-space: nowrap; padding: 10px 4px !important;">80er VDF</button>
+            <button type="button" class="button theme-btn" onclick="toggleNightMode()" style="width: 100% !important; margin: 2px 0 !important; font-size: 14px !important; white-space: nowrap; padding: 10px 4px !important;">Nachtmodus</button>
+        </div>
+    </div>
+  <script>
+    window.addEventListener("DOMContentLoaded", () => {
+      window.navigateWomoPage("home.html");
+    });
+  </script>
+    <footer>
+        <p>
+            Programmversion: <span id="footer_version">Lade...</span><br />
+            Datum / Uhrzeit<br />
+            <span id="footer_date">Lade...</span> / <span id="footer_time">Lade...</span>
+        </p>
+    </footer>
+
+
+</body>
+</html>

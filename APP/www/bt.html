@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ESP32-S3 Bluetooth Steuerung</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f4f6f8;
+      color: #1f2937;
+      max-width: 480px;
+      margin: 2rem auto;
+      padding: 1rem;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+    h1 {
+      font-size: 1.3rem;
+      margin-top: 0;
+    }
+    .status {
+      padding: 0.6rem 0.9rem;
+      border-radius: 8px;
+      background: #fee2e2;
+      color: #991b1b;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+    .status.connected {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .row {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1rem;
+      font-size: 0.95rem;
+      cursor: pointer;
+      flex: 1;
+    }
+    button:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+    }
+    button.secondary {
+      background: #4b5563;
+    }
+    button.danger {
+      background: #dc2626;
+    }
+    input[type="text"] {
+      flex: 2;
+      padding: 0.65rem;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    #log {
+      background: #111827;
+      color: #10b981;
+      font-family: monospace;
+      font-size: 0.85rem;
+      padding: 0.8rem;
+      border-radius: 8px;
+      height: 180px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>ESP32-S3 BLE Terminal</h1>
+    <div id="status" class="status">Status: Getrennt</div>
+
+    <div class="row">
+      <button id="btnConnect">Verbinden</button>
+      <button id="btnDisconnect" class="danger" disabled>Trennen</button>
+    </div>
+
+    <div class="row">
+      <button id="btnLedOn" class="secondary" disabled>LED AN</button>
+      <button id="btnLedOff" class="secondary" disabled>LED AUS</button>
+    </div>
+
+    <div class="row">
+      <input type="text" id="txtInput" placeholder="Nachricht an ESP32..." disabled>
+      <button id="btnSend" disabled>Senden</button>
+    </div>
+
+    <strong>Empfangene Daten:</strong>
+    <div id="log"></div>
+  </div>
+
+  <script>
+    // Exakt dieselben UUIDs wie im ESP32-S3 Arduino-Sketch
+    const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+    const CHAR_UUID_RX = "beb5483e-36e1-4688-b7f5-ea07361b26a8"; // App -> ESP32
+    const CHAR_UUID_TX = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"; // ESP32 -> App
+
+    let bleDevice = null;
+    let rxCharacteristic = null;
+    let txCharacteristic = null;
+
+    const statusEl = document.getElementById("status");
+    const logEl = document.getElementById("log");
+    const btnConnect = document.getElementById("btnConnect");
+    const btnDisconnect = document.getElementById("btnDisconnect");
+    const btnLedOn = document.getElementById("btnLedOn");
+    const btnLedOff = document.getElementById("btnLedOff");
+    const txtInput = document.getElementById("txtInput");
+    const btnSend = document.getElementById("btnSend");
+
+    function addLog(text) {
+      const time = new Date().toLocaleTimeString();
+      logEl.textContent += `[${time}] ${text}\n`;
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function setConnectedUI(connected) {
+      statusEl.textContent = connected ? `Status: Verbunden mit ${bleDevice.name}` : "Status: Getrennt";
+      statusEl.className = connected ? "status connected" : "status";
+      btnConnect.disabled = connected;
+      btnDisconnect.disabled = !connected;
+      btnLedOn.disabled = !connected;
+      btnLedOff.disabled = !connected;
+      txtInput.disabled = !connected;
+      btnSend.disabled = !connected;
+    }
+
+    async function connectBLE() {
+      if (!navigator.bluetooth) {
+        alert("Web Bluetooth wird von diesem Browser nicht unterstützt. Bitte Chrome oder Edge nutzen.");
+        return;
+      }
+
+      try {
+        addLog("Suche nach ESP32-S3...");
+        bleDevice = await navigator.bluetooth.requestDevice({
+          filters: [{ namePrefix: "ESP32" }],
+          optionalServices: [SERVICE_UUID]
+        });
+
+        bleDevice.addEventListener("gattserverdisconnected", () => {
+          addLog("Verbindung getrennt.");
+          setConnectedUI(false);
+        });
+
+        const server = await bleDevice.gatt.connect();
+        const service = await server.getPrimaryService(SERVICE_UUID);
+
+        rxCharacteristic = await service.getCharacteristic(CHAR_UUID_RX);
+        txCharacteristic = await service.getCharacteristic(CHAR_UUID_TX);
+
+        // Benachrichtigungen vom ESP32 abonnieren
+        await txCharacteristic.startNotifications();
+        txCharacteristic.addEventListener("characteristicvaluechanged", (event) => {
+          const decoder = new TextDecoder("utf-8");
+          const value = decoder.decode(event.target.value);
+          addLog("ESP32: " + value);
+        });
+
+        setConnectedUI(true);
+        addLog("Erfolgreich verbunden!");
+      } catch (error) {
+        addLog("Fehler: " + error.message);
+      }
+    }
+
+    async function sendText(text) {
+      if (!rxCharacteristic || !text) return;
+      try {
+        const encoder = new TextEncoder();
+        await rxCharacteristic.writeValue(encoder.encode(text));
+        addLog("Gesendet: " + text);
+      } catch (error) {
+        addLog("Sendefehler: " + error.message);
+      }
+    }
+
+    btnConnect.addEventListener("click", connectBLE);
+
+    btnDisconnect.addEventListener("click", () => {
+      if (bleDevice && bleDevice.gatt.connected) {
+        bleDevice.gatt.disconnect();
+      }
+    });
+
+    btnLedOn.addEventListener("click", () => sendText("LED_ON"));
+    btnLedOff.addEventListener("click", () => sendText("LED_OFF"));
+
+    btnSend.addEventListener("click", () => {
+      sendText(txtInput.value);
+      txtInput.value = "";
+    });
+
+    txtInput.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") btnSend.click();
+    });
+  </script>
+</body>
+</html>

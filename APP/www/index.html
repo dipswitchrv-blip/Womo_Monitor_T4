@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Womo Monitor App</title>
+  <link rel="preload" href="Segment16CRegular.ttf" as="font" type="font/ttf" crossorigin />
+  <link rel="stylesheet" type="text/css" href="vars.css" />
+  <link rel="stylesheet" type="text/css" href="f.css" />
+  
+  <!-- Transport- & Router-Brücke zuerst laden -->
+  <script src="womo_transport.js"></script>
+  
+  <!-- Alle Projekt-Skripte global vorladen -->
+  <script src="chart.umd.min.js"></script>
+  <script src="womo.js"></script>
+  <script src="nixie.js"></script>
+  <script src="drum.js"></script>
+
+   <style>
+    .ble-app-bar {
+      position: sticky;
+      top: 0;
+      z-index: 200000 !important;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 10px;
+      background: rgba(12, 14, 18, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+      font-family: system-ui, -apple-system, sans-serif !important;
+    }
+
+    .ble-badge {
+      padding: 5px 9px;
+      border-radius: 6px;
+      background: #374151;
+      color: #ffffff !important;
+      font-weight: 600;
+      font-size: 0.78rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 38%;
+    }
+
+    .ble-bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ble-bar-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 6px;
+      background: #1f2937;
+      color: #f9fafb !important;
+      font-family: system-ui, -apple-system, sans-serif !important;
+      font-size: 0.78rem !important;
+      font-weight: 600 !important;
+      padding: 6px 10px !important;
+      margin: 0 !important;
+      width: auto !important;
+      height: auto !important;
+      min-height: 30px !important;
+      line-height: 1.1 !important;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: none !important;
+    }
+
+    .ble-bar-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Dezente Farbakzente je nach aktivem Theme */
+    html[data-theme="0"] .ble-bar-btn { border-color: #ff2a1f; color: #ff8a84 !important; }
+    html[data-theme="2"] .ble-bar-btn { border-color: #ff8c00; color: #ffb84d !important; }
+    html[data-theme="3"] .ble-bar-btn { border-color: #cfa063; color: #f0c878 !important; }
+    html[data-theme="4"] .ble-bar-btn { border-color: #18f0d8; color: #7ef9ec !important; }
+
+    #app-content {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Kompakte, theme-stabile Statusleiste ohne doppelten Home-Button -->
+  <div class="ble-app-bar">
+    <span id="bleStatusBadge" class="ble-badge" style="max-width: 55%;">Modus: WLAN</span>
+    <button id="btnToggleBle" class="ble-bar-btn" type="button" onclick="toggleWomoBluetooth()">
+      BLE Verbinden
+    </button>
+  </div>
+
+  <!-- Hier werden ALLE deine HTML-Seiten (index, klima, batterien, settings, farben, admin...) dynamisch hineingeladen -->
+  <div id="app-content"></div>
+
+  <script>
+    window.addEventListener("DOMContentLoaded", () => {
+      // Beim Start automatisch deine vollständige index.html laden
+      window.navigateWomoPage("index.html");
+    });
+  </script>
+</body>
+</html>

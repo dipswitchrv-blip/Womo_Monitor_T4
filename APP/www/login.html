@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <script src="/womo.js"></script>
+    <!-- Zeichencodierung UTF-8 für Umlaute und Sonderzeichen -->
+    <meta charset="UTF-8">
+    <!-- Responsive Viewport-Einstellung für Smartphones und Tablets -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Seitentitel im Browser-Tab -->
+    <title>Womo Monitor Login</title>
+
+    <!-- Dynamisch eingefärbtes Stylesheet vom ESP32 laden -->
+    <link rel="stylesheet" type="text/css" href="/f.css">
+</head>
+<body>
+    <header>
+    <!-- Zentrierter Formular-Container -->
+    <div class="form-container">
+        <h1>Admin Login</h1>
+        <!-- Rücksprung zur Startseite -->
+        <a href="/" class="button">Home</a>
+        <a href="/settingsPage.html" class="button">Zurück</a>
+<div class="wood-panel compact" style="padding: 14px 12px; margin: 12px auto">
+        <!-- Eingabefeld für das Admin-Passwort -->
+        <div class="form-group">
+            <label>Passwort eingeben</label>
+            <input type="password" id="passwordInput" placeholder="PASSWORT...">
+        </div>
+
+        <!-- Löst beim Anklicken die asynchrone Passwort-Prüfung tryLogin() aus -->
+        <button class="button" onclick="tryLogin()">Anmelden</button>
+    </div>
+    </div>
+    </header>
+    <!-- Fusszeile: wird jede Sekunde von womo.js über /getDateTime aktualisiert -->
+    <footer>
+        <p>
+            Programmversion: <span id="footer_version">Lade...</span><br />
+            Datum / Uhrzeit<br />
+            <span id="footer_date">Lade...</span> / <span id="footer_time">Lade...</span>
+        </p>
+    </footer>
+    <!-- Zentrales Skript für Uhrzeit-Polling und zufällige Holzmaserung einbinden -->
+    <script>
+        // =====================================================================
+        // ADMIN-PASSWORT AN DEN ESP32 SENDEN & ANTWORT AUSWERTEN
+        // =====================================================================
+        function tryLogin() {
+            const pwd = document.getElementById('passwordInput').value;
+
+            // Passwort per HTTP-POST an den Login-Endpunkt des ESP32 senden
+            // encodeURIComponent() schützt Sonderzeichen (wie &, =, +) im Passwort vor Verfälschung
+            fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'password=' + encodeURIComponent(pwd)
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Prüfen, ob der ESP32 die Sitzung freigeschaltet hat (adminZugriffErlaubt = true)
+                if (data.status === "success") {
+                    window.location.href = '/admin'; // Weiterleitung zum geschützten Admin-Panel
+                } else {
+                    alert('Falsches Passwort!');     // Hinweis bei falschem Passwort
+                }
+            })
+            .catch(err => console.error('Fehler beim Login:', err));
+        }
+    </script>
+</body>
+</html>

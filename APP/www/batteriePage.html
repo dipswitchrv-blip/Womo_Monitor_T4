@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <script src="/womo.js"></script>
+    <script src="/nixie.js?v=3"></script>
+    <script src="/drum.js"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Batterien</title>
+    <link rel="stylesheet" type="text/css" href="/f.css" />
+</head>
+<body>
+    <header>
+        <h1>Batterien</h1>
+        <nav>
+            <a href="/" class="button">Home</a>
+            <a href="/batterieHistory.html" class="button">Batterie History</a>
+        </nav>
+    </header>
+
+    <!-- Ein gemeinsames Haupt-Panel für alle Themes -> H1 & Backglass sind immer sichtbar! -->
+    <div class="wood-panel compact" id="batterie-main-panel">
+
+        <!-- 1. ANALOG-MODUS (Theme 1: Zeiger-Voltmeter) -->
+        <div id="container-analog" style="display: none; width: 100%">
+            <h2>Aufbaubatterie</h2>
+            <div class="glass-wrapper">
+                <div class="analog-meter">
+                    <div class="gauge-container">
+                        <div class="meter-brand"></div>
+                        <div class="meter-class"></div>
+                        <canvas id="canvasAufbau" class="meter-canvas-responsive" width="440" height="165"></canvas>
+                    </div>
+                    <div class="meter-black-bottom">
+                        <div class="live-volt-display" id="valAufbau">--.-- V</div>
+                        <div class="meter-label-sub">Aufbaubatterie</div>
+                    </div>
+                </div>
+                <div class="glass-cover"></div>
+            </div>
+
+            <br />
+            <h2>Starterbatterie</h2>
+            <div class="glass-wrapper">
+                <div class="analog-meter">
+                    <div class="gauge-container">
+                        <div class="meter-brand"></div>
+                        <div class="meter-class">⎓ 1.5</div>
+                        <canvas id="canvasStarter" class="meter-canvas-responsive" width="440" height="165"></canvas>
+                    </div>
+                    <div class="meter-black-bottom">
+                        <div class="live-volt-display" id="valStarter">--.-- V</div>
+                        <div class="meter-label-sub">Starterbatterie</div>
+                    </div>
+                </div>
+                <div class="glass-cover"></div>
+            </div>
+        </div>
+
+        <!-- 2. DIGITAL-MODUS (Theme 0: 16-Segment & Theme 4: 80er-VFD mit VU-Meter) -->
+        <div id="container-digital" style="display: none; width: 100%">
+            <h2>Aufbaubatterie</h2>
+            <div class="segment-board">
+                <div class="seg16-display-box" id="seg-container-aufbau"></div>
+                <div class="vfd-vu-wrap" id="vu-container-aufbau"></div>
+            </div>
+
+            <br />
+            <h2>Starterbatterie</h2>
+            <div class="segment-board">
+                <div class="seg16-display-box" id="seg-container-starter"></div>
+                <div class="vfd-vu-wrap" id="vu-container-starter"></div>
+            </div>
+        </div>
+
+        <!-- 3. NIXIE- & STEAMPUNK-MODUS (Themes 2 & 3) -->
+        <div id="container-nixie" style="display: none; width: 100%; --nixie-scale: 1.05">
+            <h2>Aufbau</h2>
+            <div id="nixie-container-aufbau"></div>
+
+            <br />
+            <h2>Starter</h2>
+            <div id="nixie-container-starter"></div>
+        </div>
+    </div>
+
+    <div id="womo-warn-textfeld" style="text-align: center; font-weight: bold; margin: 8px auto"></div>
+
+    <footer>
+        <p>
+            Programmversion: <span id="footer_version">Lade...</span><br />
+            Datum / Uhrzeit<br />
+            <span id="footer_date">Lade...</span> / <span id="footer_time">Lade...</span>
+        </p>
+    </footer>
+
+    <script>
+        let liveVoltAufbau = 12.5;
+        let liveVoltStarter = 12.5;
+
+        function drawAnalogMeter(canvasId, currentVolt) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+
+            ctx.save();
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const cx = canvas.width / 2;
+            const cy = canvas.height + 80;
+            const baseRadius = canvas.height + 25;
+
+            const startWinkel = Math.PI + (32 * Math.PI) / 180;
+            const endWinkel = Math.PI * 2 - (32 * Math.PI) / 180;
+            const gesamtWinkel = endWinkel - startWinkel;
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, baseRadius - 10, startWinkel, endWinkel);
+            ctx.strokeStyle = "#222222";
+            ctx.lineWidth = 6;
+            ctx.stroke();
+
+            const minV = 10.0;
+            const maxV = 15.0;
+            const totalSteps = 50;
+            const startRadius = baseRadius - 4;
+
+            for (let i = 0; i <= totalSteps; i++) {
+                const currentV = minV + i * 0.1;
+                const angle = startWinkel + (i / totalSteps) * gesamtWinkel;
+
+                ctx.beginPath();
+                ctx.moveTo(cx + Math.cos(angle) * startRadius, cy + Math.sin(angle) * startRadius);
+
+                let tickLength = 12;
+                ctx.lineWidth = 1.2;
+                ctx.strokeStyle = "#333333";
+
+                if (i % 10 === 0) {
+                    tickLength = 22;
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = "#000000";
+                    ctx.save();
+                    const textRadius = startRadius + tickLength + 14;
+                    const tx = cx + Math.cos(angle) * textRadius;
+                    const ty = cy + Math.sin(angle) * textRadius;
+                    ctx.translate(tx, ty);
+                    ctx.rotate(angle + Math.PI / 2);
+                    ctx.font = "bold 16px Arial";
+                    ctx.fillStyle = "#000000";
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText(Math.round(currentV), 0, 0);
+                    ctx.restore();
+                } else if (i % 5 === 0) {
+                    tickLength = 17;
+                    ctx.lineWidth = 1.8;
+                }
+
+                ctx.lineTo(
+                    cx + Math.cos(angle) * (startRadius + tickLength),
+                    cy + Math.sin(angle) * (startRadius + tickLength)
+                );
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = "#222222";
+            ctx.font = "bold 15px Arial";
+            ctx.textAlign = "left";
+            ctx.fillText("Rimor", 120, canvas.height - 15);
+            ctx.font = "bold 24px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText("V", cx, cy - startRadius + 40);
+            ctx.font = "bold 18px Arial";
+            ctx.fillText("⎓", cx, cy - startRadius + 58);
+
+            const safeVolt = Math.max(minV, Math.min(maxV, currentVolt));
+            const needleAngle = startWinkel + ((safeVolt - minV) / (maxV - minV)) * gesamtWinkel;
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(needleAngle);
+
+            ctx.shadowColor = "rgba(0, 0, 0, 0.4)";
+            ctx.shadowBlur = 6;
+            ctx.shadowOffsetX = 3;
+            ctx.shadowOffsetY = 4;
+
+            const bronzeGrad = ctx.createLinearGradient(0, -3, 0, 3);
+            bronzeGrad.addColorStop(0, "#5a3d16");
+            bronzeGrad.addColorStop(0.3, "#a3763d");
+            bronzeGrad.addColorStop(0.5, "#d4af37");
+            bronzeGrad.addColorStop(0.7, "#8c6027");
+            bronzeGrad.addColorStop(1, "#442d0f");
+
+            ctx.beginPath();
+            ctx.moveTo(0, -3.5);
+            ctx.lineTo(startRadius + 24, -0.6);
+            ctx.lineTo(startRadius + 24, 0.6);
+            ctx.lineTo(0, 3.5);
+            ctx.fillStyle = bronzeGrad;
+            ctx.fill();
+
+            const capGrad = ctx.createRadialGradient(-3, -3, 2, 0, 0, 16);
+            capGrad.addColorStop(0, "#ffe973");
+            capGrad.addColorStop(0.3, "#cca625");
+            capGrad.addColorStop(0.7, "#8c6027");
+            capGrad.addColorStop(1, "#3a250a");
+
+            ctx.beginPath();
+            ctx.arc(0, 0, 14, 0, Math.PI * 2);
+            ctx.fillStyle = capGrad;
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(0, 0, 14, 0, Math.PI * 2);
+            ctx.strokeStyle = "#5a3d16";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.restore();
+            ctx.restore();
+        }
+
+        function updateSegmentDisplay(containerId, voltVal) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+            const FULL_SEG = "\u0080";
+            const text = (parseFloat(voltVal) || 0).toFixed(2).padStart(5, " ");
+            const chars = Array.from(text);
+            const cells = [];
+
+            for (let i = 0; i < chars.length; i++) {
+                let ch = chars[i];
+                if (i + 1 < chars.length && chars[i + 1] === ".") {
+                    ch += ".";
+                    i++;
+                }
+                const cleanChar = ch.replace("5", "S");
+                const displayChar = cleanChar === " " ? "&nbsp;" : cleanChar;
+                cells.push(`<span class="seg16-cell">
+                    <span class="seg16-cell-back">${FULL_SEG}</span>
+                    <span class="seg16-cell-front">${displayChar}</span>
+                </span>`);
+            }
+
+            container.innerHTML = `
+                <div class="seg16-wrapper">${cells.join("")}</div>
+                <div class="seg16-unit">
+                    <span class="seg16-cell">
+                        <span class="seg16-cell-back">${FULL_SEG}</span>
+                        <span class="seg16-cell-front">V</span>
+                    </span>
+                </div>`;
+        }
+
+        // 80er-VFD VU-Meter mit eigener Kennlinie für LiFePO4 (Aufbau) und Blei/AGM (Starter)
+        function updateVfdVuMeter(vuId, voltVal, isLifepo4 = false) {
+            const container = document.getElementById(vuId);
+            if (!container) return;
+
+            const minV = isLifepo4 ? 11.5 : 10.5;
+            const maxV = isLifepo4 ? 14.6 : 14.5;
+            const warnLow = isLifepo4 ? 12.6 : 11.8;
+            const warnMid = isLifepo4 ? 13.0 : 12.2;
+            const chargeV = isLifepo4 ? 13.5 : 13.2;
+
+            const totalBars = 20;
+            const v = parseFloat(voltVal) || 0;
+            const clamped = Math.max(minV, Math.min(maxV, v));
+            const activeBars = v <= 0.1 ? 0 : Math.round(((clamped - minV) / (maxV - minV)) * totalBars);
+
+            const redEndBar = Math.round(((warnLow - minV) / (maxV - minV)) * totalBars);
+            const amberEndBar = Math.round(((warnMid - minV) / (maxV - minV)) * totalBars);
+
+            let statusText = "STANDBY";
+            if (v > 0.1) {
+                if (v < warnLow) statusText = "LOW!";
+                else if (v < warnMid) statusText = "WARN";
+                else if (v >= chargeV) statusText = "CHARGE";
+                else statusText = "OK";
+            }
+
+            let barsHtml = "";
+            for (let i = 1; i <= totalBars; i++) {
+                let zone = "zone-cyan";
+                if (i <= redEndBar) zone = "zone-red";
+                else if (i <= amberEndBar) zone = "zone-amber";
+
+                const lit = i <= activeBars ? " lit" : "";
+                const peak = i === activeBars && activeBars > 0 ? " peak" : "";
+                barsHtml += `<div class="vfd-vu-seg ${zone}${lit}${peak}"></div>`;
+            }
+
+            const scaleHtml = isLifepo4
+                ? `<span class="scale-crit">11.5</span>
+                   <span class="scale-crit">12.3</span>
+                   <span>13.0</span>
+                   <span class="scale-ok">13.8</span>
+                   <span class="scale-ok">14.6V</span>`
+                : `<span class="scale-crit">10.5</span>
+                   <span>11.5</span>
+                   <span>12.5</span>
+                   <span class="scale-ok">13.5</span>
+                   <span class="scale-ok">14.5V</span>`;
+
+            container.innerHTML = `
+                <div class="vfd-vu-header">
+                    <span>${isLifepo4 ? "LIFEPO4 VU" : "LEAD/AGM VU"}</span>
+                    <span>${statusText}</span>
+                </div>
+                <div class="vfd-vu-bars">${barsHtml}</div>
+                <div class="vfd-vu-scale">${scaleHtml}</div>
+            `;
+        }
+
+        function aktualisiereBatterieLayout() {
+            const theme = Number(window.getGlobalTheme());
+            const contAnalog = document.getElementById("container-analog");
+            const contDigital = document.getElementById("container-digital");
+            const contNixie = document.getElementById("container-nixie");
+
+            if (contAnalog) contAnalog.style.display = (theme === 1) ? "block" : "none";
+            if (contDigital) contDigital.style.display = (theme === 0 || theme === 4) ? "block" : "none";
+            if (contNixie) contNixie.style.display = (theme === 2 || theme === 3) ? "block" : "none";
+
+            if (theme === 1) {
+                setTimeout(() => {
+                    drawAnalogMeter("canvasAufbau", liveVoltAufbau);
+                    drawAnalogMeter("canvasStarter", liveVoltStarter);
+                }, 30);
+            } else if (theme === 0 || theme === 4) {
+                updateSegmentDisplay("seg-container-aufbau", liveVoltAufbau);
+                updateSegmentDisplay("seg-container-starter", liveVoltStarter);
+                updateVfdVuMeter("vu-container-aufbau", liveVoltAufbau, true);
+                updateVfdVuMeter("vu-container-starter", liveVoltStarter, false);
+            } else if (theme === 2) {
+                renderNixieFloat("nixie-container-aufbau", liveVoltAufbau, 2, 2, false, "V");
+                renderNixieFloat("nixie-container-starter", liveVoltStarter, 2, 2, false, "V");
+            } else if (theme === 3) {
+                renderDrumFloat("nixie-container-aufbau", liveVoltAufbau, 2, 2, "V");
+                renderDrumFloat("nixie-container-starter", liveVoltStarter, 2, 2, "V");
+            }
+
+            if (typeof aktualisiereFlipperHeaderLayout === "function") {
+                aktualisiereFlipperHeaderLayout();
+            }
+        }
+
+        function requestBatterieData() {
+            fetch("/batterien")
+                .then((res) => res.json())
+                .then((data) => {
+                    if (!Array.isArray(data)) return;
+
+                    const vAufbau = parseFloat(data.at(1));
+                    const vStarter = parseFloat(data.at(3));
+                    const warnText = data.at(5) || "";
+
+                    const warnAnzeigeFeld = document.getElementById("womo-warn-textfeld");
+                    if (warnAnzeigeFeld) {
+                        warnAnzeigeFeld.innerText = warnText;
+                        warnAnzeigeFeld.style.color = warnText !== "" ? "#ff0000" : "";
+                    }
+
+                    if (!isNaN(vAufbau) && !isNaN(vStarter)) {
+                        liveVoltAufbau = vAufbau;
+                        liveVoltStarter = vStarter;
+
+                        const txtAufbau = document.getElementById("valAufbau");
+                        const txtStarter = document.getElementById("valStarter");
+                        if (txtAufbau) txtAufbau.innerText = vAufbau.toFixed(2) + " V";
+                        if (txtStarter) txtStarter.innerText = vStarter.toFixed(2) + " V";
+
+                        aktualisiereBatterieLayout();
+                    }
+                })
+                .catch(() => {});
+        }
+
+        window.removeEventListener("womoThemeChanged", window._batThemeHandler);
+        window._batThemeHandler = aktualisiereBatterieLayout;
+        window.addEventListener("womoThemeChanged", window._batThemeHandler);
+
+        aktualisiereBatterieLayout();
+        requestBatterieData();
+        setTimeout(requestBatterieData, 350);
+        setInterval(requestBatterieData, 2000);
+    </script>
+</body>
+</html>

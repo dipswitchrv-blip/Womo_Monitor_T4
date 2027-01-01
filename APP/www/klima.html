@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="de">
+    <head>
+        <script src="/womo.js"></script>
+        <script src="/nixie.js?v=3"></script>
+        <script src="/drum.js"></script>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Klima</title>
+        <link rel="preload" href="/Segment16CRegular.ttf" as="font" type="font/ttf" crossorigin />
+        <link rel="preload" href="/brass.jpg" as="image" />
+        <link rel="stylesheet" type="text/css" href="/f.css" />
+
+        <style>
+            .seg16-wrapper {
+                font-size: 3em !important;
+            }
+        </style>
+    </head>
+    <body>
+        <div
+            id="loadingOverlay"
+            style="
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background-color: #1a1a1a;
+                color: #ffffff;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                z-index: 99999;
+                font-family: sans-serif;
+                transition: opacity 0.5s ease;
+            ">
+            <div style="font-size: 24px; font-weight: bold; margin-bottom: 10px">Womo Monitor</div>
+            <div style="font-size: 16px; color: #aaaaaa">Lade Live-Daten...</div>
+        </div>
+
+        <header>
+            <h1>Klima-Komfort</h1>
+            <nav>
+                <a href="/" class="button">Home</a>
+                <a href="/klimaHistory.html" class="button">Klima History</a>
+            </nav>
+        </header>
+
+        <div class="wood-panel compact">
+            <!-- VARIANTE A (Theme 0: 16-Segment & Theme 4: 80er-VFD mit VU-Meter) -->
+            <div id="digitalViewContainer" style="display: none">
+                <h2>Temperatur</h2>
+                <div class="segment-board" style="margin-top: 0">
+                    <div class="seg16-display-box" id="klimaTempDisplay"></div>
+                    <div class="vfd-vu-wrap" id="vu-klima-temp"></div>
+                </div>
+
+                <br />
+                <h2>Luftfeuchtigkeit</h2>
+                <div class="segment-board" style="margin-top: 0">
+                    <div class="seg16-display-box" id="klimaHumDisplay"></div>
+                    <div class="vfd-vu-wrap" id="vu-klima-hum"></div>
+                </div>
+
+                <br />
+                <h2>Luftdruck</h2>
+                <div class="segment-board" style="margin-top: 0">
+                    <div class="seg16-display-box" id="klimaPressDisplay"></div>
+                    <div class="vfd-vu-wrap" id="vu-klima-press"></div>
+                </div>
+
+                <br />
+                <h2>VOC Luftqualitaet</h2>
+                <div class="segment-board" style="margin-top: 0">
+                    <div class="seg16-display-box" id="klimaVocDisplay"></div>
+                    <div class="vfd-vu-wrap" id="vu-klima-voc"></div>
+                </div>
+
+                <br />
+                <h2>CO2 Luftguete</h2>
+                <div class="segment-board" style="margin-top: 0">
+                    <div class="seg16-display-box" id="klimaCo2Display"></div>
+                    <div class="vfd-vu-wrap" id="vu-klima-co2"></div>
+                </div>
+
+                <br />
+                <h2>CO Kohlenmonoxid</h2>
+                <div class="segment-board" style="margin-top: 0">
+                    <div class="seg16-display-box" id="klimaCoDisplay"></div>
+                    <div class="vfd-vu-wrap" id="vu-klima-co"></div>
+                </div>
+            </div>
+
+            <!-- VARIANTE B (Theme 1: ANALOGES KOMBI-INSTRUMENT + GAS/UMWELT-ANZEIGE) -->
+            <div id="analogViewContainer" style="display: none">
+                <h2>Temperatur<br />Feuchtigkeit</h2>
+                <div class="gauge-chrom-xxl-400">
+                    <div class="gauge-inner-xxl-400">
+                        <canvas id="kombiKlimaCanvas" class="klima-canvas-xxl-400" width="350" height="350"></canvas>
+                        <div class="glass-cover-round"></div>
+                    </div>
+                </div>
+                <br />
+                <h2>Luftdruck / VOC</h2>
+                <div class="segment-board" style="margin-top: 0">
+                    <div class="seg16-display-box" id="analogPressDisplay"></div>
+                </div>
+                <div class="segment-board" style="margin-top: 8px">
+                    <div class="seg16-display-box" id="analogVocDisplay"></div>
+                </div>
+                <br />
+                <h2>CO2 / CO Sensor</h2>
+                <div class="segment-board" style="margin-top: 0">
+                    <div class="seg16-display-box" id="analogCo2Display"></div>
+                </div>
+                <div class="segment-board" style="margin-top: 8px">
+                    <div class="seg16-display-box" id="analogCoDisplay"></div>
+                </div>
+            </div>
+
+            <!-- VARIANTE C (Themes 2 & 3: NIXIE-RÖHREN & WALZEN) -->
+            <div id="nixieViewContainer" style="display: none; --nixie-scale: 1.05">
+                <h2>Temperatur</h2>
+                <div id="nixieKlimaTemp"></div>
+
+                <br />
+                <h2>Feuchtigkeit</h2>
+                <div id="nixieKlimaHum"></div>
+
+                <br />
+                <h2>Luftdruck (hPa)</h2>
+                <div id="nixieKlimaPress"></div>
+
+                <br />
+                <h2>VOC (IAQ)</h2>
+                <div id="nixieKlimaVoc"></div>
+
+                <br />
+                <h2>CO2 (ppm)</h2>
+                <div id="nixieKlimaCo2"></div>
+
+                <br />
+                <h2>CO (ppm)</h2>
+                <div id="nixieKlimaCo"></div>
+            </div>
+        </div>
+
+        <footer>
+            <p>
+                Programmversion: <span id="footer_version">Lade...</span><br />
+                Datum / Uhrzeit<br />
+                <span id="footer_date">Lade...</span> / <span id="footer_time">Lade...</span>
+            </p>
+        </footer>
+        <script>
+            (function () {
+                const FULL_SEG = "\u0080";
+                let aktuelleTemp = 22.0;
+                let aktuelleHum = 50.0;
+                let aktuellerDruck = 1013;
+                let aktuellerVoc = 50;
+                let aktuellesCo2 = 450;
+                let aktuellesCo = 0.0;
+                let coHeiztAktiv = 0;
+                let coRestSek = 0;
+
+                function renderSegCells(str) {
+                    const cells = [];
+                    const chars = Array.from(String(str));
+
+                    for (let i = 0; i < chars.length; i++) {
+                        let ch = chars[i];
+                        if (i + 1 < chars.length && chars[i + 1] === ".") {
+                            ch += ".";
+                            i++;
+                        }
+                        const cleanChar = ch.replace("5", "S");
+                        const displayChar = cleanChar === " " ? "&nbsp;" : cleanChar;
+
+                        cells.push(`<span class="seg16-cell">
+                            <span class="seg16-cell-back">${FULL_SEG}</span>
+                            <span class="seg16-cell-front">${displayChar}</span>
+                        </span>`);
+                    }
+                    return cells.join("");
+                }
+
+                function updateKlimaSegmentDisplay(containerId, value, unit, decimals = 1, padLen = 5) {
+                    const container = document.getElementById(containerId);
+                    if (!container) return;
+
+                    const numVal = parseFloat(value) || 0;
+                    const numStr = numVal.toFixed(decimals).padStart(padLen, " ");
+                    const cleanUnit = unit.toUpperCase();
+
+                    container.innerHTML = `
+                        <div class="seg16-wrapper">${renderSegCells(numStr)}</div>
+                        <div class="seg16-wrapper" style="margin-left: 12px; font-size: 1.8rem !important;">${renderSegCells(cleanUnit)}</div>
+                    `;
+                }
+
+                function renderVfdBar(containerId, cfg) {
+                    const container = document.getElementById(containerId);
+                    if (!container) return;
+
+                    const totalBars = 20;
+                    const clamped = Math.max(cfg.min, Math.min(cfg.max, cfg.val));
+                    const activeBars = cfg.hideBars
+                        ? 0
+                        : Math.round(((clamped - cfg.min) / (cfg.max - cfg.min)) * totalBars);
+
+                    let barsHtml = "";
+                    for (let i = 1; i <= totalBars; i++) {
+                        const zone = cfg.zoneFn(i, totalBars);
+                        const lit = i <= activeBars ? " lit" : "";
+                        const peak = i === activeBars && activeBars > 0 ? " peak" : "";
+                        barsHtml += `<div class="vfd-vu-seg ${zone}${lit}${peak}"></div>`;
+                    }
+
+                    container.innerHTML = `
+                        <div class="vfd-vu-header">
+                            <span>${cfg.title}</span>
+                            <span>${cfg.status}</span>
+                        </div>
+                        <div class="vfd-vu-bars">${barsHtml}</div>
+                        <div class="vfd-vu-scale">${cfg.scaleHtml}</div>
+                    `;
+                }
+
+                function updateAllKlimaVuMeters() {
+                    // 1. Temperatur: 0°C bis 40°C
+                    let tempStatus = "KOMFORT";
+                    if (aktuelleTemp <= 10) tempStatus = "KALT!";
+                    else if (aktuelleTemp <= 16) tempStatus = "KUEHL";
+                    else if (aktuelleTemp >= 33) tempStatus = "HEISS!";
+                    else if (aktuelleTemp >= 27) tempStatus = "WARM";
+
+                    renderVfdBar("vu-klima-temp", {
+                        title: "TEMP VU",
+                        status: tempStatus,
+                        val: aktuelleTemp,
+                        min: 0,
+                        max: 40,
+                        zoneFn: (i) => {
+                            if (i <= 5 || i >= 17) return "zone-red";
+                            if (i <= 8 || i >= 14) return "zone-amber";
+                            return "zone-cyan";
+                        },
+                        scaleHtml: `
+                            <span class="scale-crit">0</span>
+                            <span>10</span>
+                            <span class="scale-ok">20</span>
+                            <span>30</span>
+                            <span class="scale-crit">40°C</span>
+                        `
+                    });
+
+                    // 2. Luftfeuchtigkeit: 20% bis 90%
+                    let humStatus = "OPTIMAL";
+                    if (aktuelleHum < 35) humStatus = "TROCKEN";
+                    else if (aktuelleHum > 76) humStatus = "FEUCHT!";
+                    else if (aktuelleHum > 65) humStatus = "ERHOEHT";
+
+                    renderVfdBar("vu-klima-hum", {
+                        title: "HUMIDITY VU",
+                        status: humStatus,
+                        val: aktuelleHum,
+                        min: 20,
+                        max: 90,
+                        zoneFn: (i) => {
+                            if (i >= 17) return "zone-red";
+                            if (i <= 4 || i >= 14) return "zone-amber";
+                            return "zone-cyan";
+                        },
+                        scaleHtml: `
+                            <span>20</span>
+                            <span class="scale-ok">40</span>
+                            <span class="scale-ok">55</span>
+                            <span>70</span>
+                            <span class="scale-crit">90%</span>
+                        `
+                    });
+
+                    // 3. Luftdruck: 950 hPa bis 1050 hPa (5 hPa pro Balken)
+                    let pressStatus = "NORMAL";
+                    if (aktuellerDruck <= 0) pressStatus = "KEIN SENSOR";
+                    else if (aktuellerDruck < 985) pressStatus = "TIEFDRUCK";
+                    else if (aktuellerDruck > 1025) pressStatus = "HOCHDRUCK";
+
+                    renderVfdBar("vu-klima-press", {
+                        title: "PRESSURE VU",
+                        status: pressStatus,
+                        val: aktuellerDruck,
+                        min: 950,
+                        max: 1050,
+                        hideBars: aktuellerDruck <= 0,
+                        zoneFn: (i) => {
+                            if (i <= 4) return "zone-amber";
+                            if (i >= 16) return "zone-cyan";
+                            return "zone-cyan";
+                        },
+                        scaleHtml: `
+                            <span>950</span>
+                            <span>975</span>
+                            <span class="scale-ok">1000</span>
+                            <span class="scale-ok">1025</span>
+                            <span>1050</span>
+                        `
+                    });
+
+                    // 4. VOC / IAQ Luftqualität: 0 bis 300 (15 pro Balken)
+                    let vocStatus = "SEHR GUT";
+                    if (aktuellerVoc >= 150) vocStatus = "ALARM!";
+                    else if (aktuellerVoc >= 100) vocStatus = "LUEFTEN";
+                    else if (aktuellerVoc >= 60) vocStatus = "MITTEL";
+
+                    renderVfdBar("vu-klima-voc", {
+                        title: "VOC / IAQ VU",
+                        status: vocStatus,
+                        val: aktuellerVoc,
+                        min: 0,
+                        max: 300,
+                        zoneFn: (i) => {
+                            if (i <= 6) return "zone-cyan";
+                            if (i <= 10) return "zone-amber";
+                            return "zone-red";
+                        },
+                        scaleHtml: `
+                            <span class="scale-ok">0</span>
+                            <span class="scale-ok">75</span>
+                            <span>150</span>
+                            <span class="scale-crit">225</span>
+                            <span class="scale-crit">300</span>
+                        `
+                    });
+
+                    // 5. CO2: 400 ppm bis 2400 ppm
+                    let co2Status = "FRISCH";
+                    if (aktuellesCo2 >= 2000) co2Status = "ALARM!";
+                    else if (aktuellesCo2 >= 1700) co2Status = "WARNUNG";
+                    else if (aktuellesCo2 >= 1200) co2Status = "LUEFTEN";
+
+                    renderVfdBar("vu-klima-co2", {
+                        title: "CO2 VU",
+                        status: co2Status,
+                        val: aktuellesCo2,
+                        min: 400,
+                        max: 2400,
+                        zoneFn: (i) => {
+                            if (i <= 8) return "zone-cyan";
+                            if (i <= 15) return "zone-amber";
+                            return "zone-red";
+                        },
+                        scaleHtml: `
+                            <span class="scale-ok">400</span>
+                            <span class="scale-ok">900</span>
+                            <span>1400</span>
+                            <span class="scale-crit">1900</span>
+                            <span class="scale-crit">2400</span>
+                        `
+                    });
+
+                    // 6. CO Kohlenmonoxid: 0 ppm bis 100 ppm
+                    let coStatus = "SICHER";
+                    if (coHeiztAktiv === 1) {
+                        coStatus = `HEIZT (${coRestSek}S)`;
+                    } else if (aktuellesCo >= 30) {
+                        coStatus = "GEFAHR!";
+                    } else if (aktuellesCo >= 15) {
+                        coStatus = "WARNUNG";
+                    }
+
+                    renderVfdBar("vu-klima-co", {
+                        title: "CO GAS VU",
+                        status: coStatus,
+                        val: aktuellesCo,
+                        min: 0,
+                        max: 100,
+                        hideBars: coHeiztAktiv === 1,
+                        zoneFn: (i) => {
+                            if (i <= 3) return "zone-cyan";
+                            if (i <= 6) return "zone-amber";
+                            return "zone-red";
+                        },
+                        scaleHtml: `
+                            <span class="scale-ok">0</span>
+                            <span class="scale-ok">25</span>
+                            <span>50</span>
+                            <span class="scale-crit">75</span>
+                            <span class="scale-crit">100</span>
+                        `
+                    });
+                }
+                function zeichneKombiInstrument(temp, hum) {
+                    const canvas = document.getElementById("kombiKlimaCanvas");
+                    if (!canvas) return;
+                    const ctx = canvas.getContext("2d");
+                    if (!ctx) return;
+
+                    const cx = canvas.width / 2;
+                    const cy = canvas.height / 2;
+                    const r = canvas.width / 2 - 2;
+
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = "#000000";
+                    ctx.stroke();
+
+                    const tempMin = -20;
+                    const tempMax = 50;
+                    const startWinkelTemp = (150 * Math.PI) / 180;
+                    const endWinkelTemp = (390 * Math.PI) / 180;
+
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r * 0.94, startWinkelTemp, endWinkelTemp);
+                    ctx.lineWidth = 3.5;
+                    ctx.strokeStyle = "#000000";
+                    ctx.stroke();
+
+                    for (let t = tempMin; t <= tempMax; t += 1) {
+                        const prozent = (t - tempMin) / (tempMax - tempMin);
+                        const winkel = startWinkelTemp + prozent * (endWinkelTemp - startWinkelTemp);
+                        const xStart = cx + Math.cos(winkel) * (r * 0.94);
+                        const yStart = cy + Math.sin(winkel) * (r * 0.94);
+                        const l = t % 10 === 0 || t === tempMin || t === tempMax ? 18 : t % 5 === 0 ? 11 : 5;
+                        const xEnd = cx + Math.cos(winkel) * (r * 0.94 - l);
+                        const yEnd = cy + Math.sin(winkel) * (r * 0.94 - l);
+
+                        ctx.beginPath();
+                        ctx.moveTo(xStart, yStart);
+                        ctx.lineTo(xEnd, yEnd);
+                        ctx.lineWidth = l === 18 ? 3 : l === 11 ? 1.8 : 0.8;
+                        ctx.strokeStyle = "#000000";
+                        ctx.stroke();
+
+                        if (t % 10 === 0 || t === tempMin || t === tempMax) {
+                            const xText = cx + Math.cos(winkel) * (r * 0.74);
+                            const yText = cy + Math.sin(winkel) * (r * 0.74) + 5;
+                            ctx.font = "bold 14px Arial";
+                            ctx.fillStyle = "#000000";
+                            ctx.textAlign = "center";
+                            ctx.fillText(t, xText, yText);
+                        }
+                    }
+
+                    ctx.font = "bold 19px Arial";
+                    ctx.fillStyle = "#000000";
+                    ctx.textAlign = "center";
+                    ctx.fillText("°C", cx, cy - r * 0.22);
+
+                    const h_cx = cx;
+                    const h_cy = cy + r * 0.44 + 25;
+                    const h_r = 70;
+                    const startWinkelHum = (145 * Math.PI) / 180;
+                    const endWinkelHum = (395 * Math.PI) / 180;
+
+                    ctx.beginPath();
+                    ctx.arc(h_cx, h_cy, h_r, startWinkelHum, endWinkelHum);
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = "#000000";
+                    ctx.stroke();
+
+                    for (let h = 20; h <= 100; h += 2) {
+                        const prozent = (h - 20) / 80;
+                        const winkel = startWinkelHum + prozent * (endWinkelHum - startWinkelHum);
+                        const xStart = h_cx + Math.cos(winkel) * h_r;
+                        const yStart = h_cy + Math.sin(winkel) * h_r;
+                        const l = h % 10 === 0 || h === 100 ? 8 : 3;
+                        const xEnd = h_cx + Math.cos(winkel) * (h_r - l);
+                        const yEnd = h_cy + Math.sin(winkel) * (h_r - l);
+
+                        ctx.beginPath();
+                        ctx.moveTo(xStart, yStart);
+                        ctx.lineTo(xEnd, yEnd);
+                        ctx.lineWidth = l === 8 ? 1.8 : 0.7;
+                        ctx.strokeStyle = "#000000";
+                        ctx.stroke();
+
+                        if (h % 10 === 0 || h === 100) {
+                            const xText = h_cx + Math.cos(winkel) * (h_r - 15);
+                            const yText = h_cy + Math.sin(winkel) * (h_r - 15) + 3.5;
+                            ctx.font = "bold 9px Arial";
+                            ctx.fillStyle = "#000000";
+                            ctx.textAlign = "center";
+                            ctx.fillText(h, xText, yText);
+                        }
+                    }
+
+                    ctx.font = "bold 12px Arial";
+                    ctx.fillStyle = "#000000";
+                    ctx.textAlign = "center";
+                    ctx.fillText("%", h_cx, h_cy - 10);
+
+                    const prozentHum = Math.min(Math.max((hum - 20) / 80, 0), 1);
+                    const winkelHum = startWinkelHum + prozentHum * (endWinkelHum - startWinkelHum);
+
+                    ctx.save();
+                    ctx.translate(h_cx, h_cy);
+                    ctx.rotate(winkelHum + Math.PI / 2);
+                    ctx.beginPath();
+                    ctx.moveTo(-1.5, 8);
+                    ctx.lineTo(-0.5, -h_r + 3);
+                    ctx.lineTo(0.5, -h_r + 3);
+                    ctx.lineTo(1.5, 8);
+                    ctx.fillStyle = "#111111";
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 4, 0, 2 * Math.PI);
+                    ctx.fillStyle = "#9e7913";
+                    ctx.fill();
+                    ctx.lineWidth = 1;
+                    ctx.strokeStyle = "#000000";
+                    ctx.stroke();
+                    ctx.restore();
+
+                    const prozentTemp = Math.min(Math.max((temp - tempMin) / (tempMax - tempMin), 0), 1);
+                    const winkelTemp = startWinkelTemp + prozentTemp * (endWinkelTemp - startWinkelTemp);
+
+                    ctx.save();
+                    ctx.translate(cx, cy);
+                    ctx.rotate(winkelTemp + Math.PI / 2);
+                    ctx.beginPath();
+                    ctx.moveTo(-3.5, 22);
+                    ctx.lineTo(-0.5, -r * 0.92);
+                    ctx.lineTo(0.5, -r * 0.92);
+                    ctx.lineTo(3.5, 22);
+                    ctx.fillStyle = "#000000";
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 10, 0, 2 * Math.PI);
+                    ctx.fillStyle = "#cca625";
+                    ctx.fill();
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeStyle = "#000000";
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 2.5, 0, 2 * Math.PI);
+                    ctx.fillStyle = "#111111";
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                function aktualisiereKlimaLayout() {
+                    const theme = Number(window.getGlobalTheme());
+                    const digitalEl = document.getElementById("digitalViewContainer");
+                    const analogEl  = document.getElementById("analogViewContainer");
+                    const nixieEl   = document.getElementById("nixieViewContainer");
+
+                    if (digitalEl) digitalEl.style.display = theme === 0 || theme === 4 ? "block" : "none";
+                    if (analogEl)  analogEl.style.display  = theme === 1 ? "block" : "none";
+                    if (nixieEl)   nixieEl.style.display   = theme === 2 || theme === 3 ? "block" : "none";
+
+                    if (theme === 1) {
+                        zeichneKombiInstrument(aktuelleTemp, aktuelleHum);
+                        updateKlimaSegmentDisplay("analogPressDisplay", aktuellerDruck, "HPA", 0, 4);
+                        updateKlimaSegmentDisplay("analogVocDisplay", aktuellerVoc, "IAQ", 0, 4);
+                        updateKlimaSegmentDisplay("analogCo2Display", aktuellesCo2, "CO2", 0, 4);
+                        updateKlimaSegmentDisplay("analogCoDisplay", aktuellesCo, "CO ", 1, 4);
+                    } else if (theme === 0 || theme === 4) {
+                        updateKlimaSegmentDisplay("klimaTempDisplay", aktuelleTemp, "°C", 1, 5);
+                        updateKlimaSegmentDisplay("klimaHumDisplay", aktuelleHum, "% ", 1, 4);
+                        updateKlimaSegmentDisplay("klimaPressDisplay", aktuellerDruck, "HPA", 0, 4);
+                        updateKlimaSegmentDisplay("klimaVocDisplay", aktuellerVoc, "IAQ", 0, 4);
+                        updateKlimaSegmentDisplay("klimaCo2Display", aktuellesCo2, "PPM", 0, 4);
+                        updateKlimaSegmentDisplay("klimaCoDisplay", aktuellesCo, "PPM", 1, 4);
+                        updateAllKlimaVuMeters();
+                    } else if (theme === 2 && typeof renderNixieFloat === "function") {
+                        renderNixieFloat("nixieKlimaTemp", aktuelleTemp, 3, 1, true, "°C");
+                        renderNixieInt("nixieKlimaHum", aktuelleHum, 3, "%");
+                        renderNixieInt("nixieKlimaPress", aktuellerDruck, 4, "HPA");
+                        renderNixieInt("nixieKlimaVoc", aktuellerVoc, 3, "IAQ");
+                        renderNixieInt("nixieKlimaCo2", aktuellesCo2, 4, "PPM");
+                        renderNixieFloat("nixieKlimaCo", aktuellesCo, 3, 1, false, "PPM");
+                    } else if (theme === 3 && typeof renderDrumFloat === "function") {
+                        renderDrumFloat("nixieKlimaTemp", aktuelleTemp, 3, 1, "°C");
+                        renderDrumFloat("nixieKlimaHum", aktuelleHum, 3, 0, "%");
+                        renderDrumFloat("nixieKlimaPress", aktuellerDruck, 4, 0, "HPA");
+                        renderDrumFloat("nixieKlimaVoc", aktuellerVoc, 3, 0, "IAQ");
+                        renderDrumFloat("nixieKlimaCo2", aktuellesCo2, 4, 0, "PPM");
+                        renderDrumFloat("nixieKlimaCo", aktuellesCo, 3, 1, "PPM");
+                    }
+                }
+
+                function closeLoadingOverlay() {
+                    const overlay = document.getElementById("loadingOverlay");
+                    if (overlay) {
+                        overlay.style.opacity = "0";
+                        setTimeout(() => {
+                            if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+                        }, 400);
+                    }
+                }
+
+                function holeSensorDaten() {
+                    if (!document.getElementById("digitalViewContainer")) return;
+
+                    fetch("/liveWohnraum")
+                        .then((r) => r.json())
+                        .then((data) => {
+                            if (data && data.temp !== undefined) {
+                                aktuelleTemp   = parseFloat(data.temp) || 0;
+                                aktuelleHum    = parseFloat(data.hum) || 0;
+                                aktuellerDruck = parseInt(data.pressure, 10) || 0;
+                                aktuellerVoc   = parseInt(data.iaq, 10) || 0;
+                                aktuellesCo2   = parseInt(data.co2, 10) || 0;
+                                aktuellesCo    = parseFloat(data.co) || 0;
+                                coHeiztAktiv   = parseInt(data.coHeizt, 10) || 0;
+                                coRestSek      = parseInt(data.coRest, 10) || 0;
+                                aktualisiereKlimaLayout();
+                                closeLoadingOverlay();
+                                return;
+                            }
+                            throw new Error("Kein /liveWohnraum");
+                        })
+                        .catch(() => {
+                            fetch("/liveKlima")
+                                .then((r) => r.json())
+                                .then((arr) => {
+                                    if (arr && arr.length > 0) {
+                                        const aktuell = arr[arr.length - 1];
+                                        aktuelleTemp = aktuell.t;
+                                        aktuelleHum = aktuell.h;
+                                    }
+                                    aktualisiereKlimaLayout();
+                                    closeLoadingOverlay();
+                                })
+                                .catch(() => closeLoadingOverlay());
+                        });
+                }
+
+                window.removeEventListener("womoThemeChanged", window._klimaThemeHandler);
+                window._klimaThemeHandler = aktualisiereKlimaLayout;
+                window.addEventListener("womoThemeChanged", window._klimaThemeHandler);
+
+                if (typeof getDateTime === "function") {
+                    getDateTime();
+                }
+
+                aktualisiereKlimaLayout();
+                holeSensorDaten();
+                setInterval(holeSensorDaten, 3000);
+            })();
+        </script>
+    </body>
+</html>

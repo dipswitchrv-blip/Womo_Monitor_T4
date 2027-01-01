@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Womo Monitor</string>
+    <string name="title_activity_main">Womo Monitor</string>
+    <string name="package_name">ch.dipswitch.womomonitor</string>
+    <string name="custom_url_scheme">ch.dipswitch.womomonitor</string>
+</resources>

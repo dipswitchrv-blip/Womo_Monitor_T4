@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Segment16 Kompletter Zeichensatz (0–255)</title>
+    <style>
+        @font-face {
+            font-family: "Segment16B Regular";
+            src: url("/Segment16CRegular.ttf") format("truetype");
+            font-weight: normal;
+            font-style: normal;
+        }
+        body {
+            background-color: #111111;
+            color: #ffffff;
+            font-family: sans-serif;
+            padding: 20px;
+            text-align: center;
+        }
+        h2 {
+            color: #ff2a1f;
+            margin-bottom: 8px;
+        }
+        p {
+            color: #aaaaaa;
+            font-size: 0.9rem;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+            gap: 8px;
+            max-width: 1200px;
+            margin: 20px auto;
+        }
+        .card {
+            background: #050505;
+            border: 1px solid #333333;
+            border-radius: 8px;
+            padding: 8px 4px;
+        }
+        .card.ctrl {
+            border-color: #442222;
+        }
+        .seg-char {
+            font-family: "Segment16B Regular", monospace;
+            font-size: 2.3rem;
+            color: #ff2a1f;
+            text-shadow: 0 0 6px rgba(255, 42, 31, 0.6);
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .meta {
+            font-size: 0.75rem;
+            color: #999999;
+            margin-top: 4px;
+            font-family: monospace;
+            line-height: 1.3;
+        }
+    </style>
+</head>
+<body>
+    <h2>Segment16.ttf – Kompletter Zeichensatz (0–255)</h2>
+    <p>Inklusive Steuerzeichen (0–31, rot umrandet) und Extended ASCII (127–255).</p>
+    <div class="grid" id="char-grid"></div>
+
+    <script>
+        const grid = document.getElementById('char-grid');
+        const ctrlNames = [
+            "NUL","SOH","STX","ETX","EOT","ENQ","ACK","BEL",
+            "BS","TAB","LF","VT","FF","CR","SO","SI",
+            "DLE","DC1","DC2","DC3","DC4","NAK","SYN","ETB",
+            "CAN","EM","SUB","ESC","FS","GS","RS","US"
+        ];
+
+        for (let code = 0; code <= 255; code++) {
+            const card = document.createElement('div');
+            const isCtrl = (code <= 31 || (code >= 127 && code <= 159));
+            card.className = isCtrl ? 'card ctrl' : 'card';
+
+            const glyphDiv = document.createElement('div');
+            glyphDiv.className = 'seg-char';
+            glyphDiv.textContent = String.fromCodePoint(code);
+
+            let label = "";
+            if (code <= 31) label = ctrlNames[code];
+            else if (code === 32) label = "SPACE";
+            else if (code === 127) label = "DEL";
+            else if (code >= 128 && code <= 159) label = "CTRL";
+            else label = `"${String.fromCharCode(code)}"`;
+
+            const hex = "0x" + code.toString(16).toUpperCase().padStart(2, '0');
+            const metaDiv = document.createElement('div');
+            metaDiv.className = 'meta';
+            metaDiv.innerHTML = `${label}<br>${code} (${hex})`;
+
+            card.appendChild(glyphDiv);
+            card.appendChild(metaDiv);
+            grid.appendChild(card);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <script src="/womo.js"></script>
+    
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Abfahrts-Checkliste</title>
+    <link rel="stylesheet" type="text/css" href="/f.css">
+</head>
+<body>
+    <header>
+        <h1>Checkliste</h1>
+         <div id="homeBtnContainer" style="display: none; justify-content: center; margin-top: 5px;">
+            <a href="/" class="button">Home</a>
+        </div>
+    </header>
+
+    <div class="wood-panel compact">
+        <h2 id="statusBanner">NOT READY TO GO</h2>
+
+               <form id="checklistForm" onsubmit="return false;">
+            <div id="listen-container" style="margin-top: 0; padding-top: 0;">
+                <div class="checklist-item"><input type="checkbox" id="item1"><label for="item1">Nummernschilder</label></div>
+                <div class="checklist-item"><input type="checkbox" id="item2"><label for="item2">Scheinwerferabdeckungen entfernt</label></div>
+                <div class="checklist-item"><input type="checkbox" id="item3"><label for="item3">Radkralle Wohnmobil</label></div>
+                <div class="checklist-item"><input type="checkbox" id="item4"><label for="item4">Radkralle Anhänger</label></div>
+                <div class="checklist-item"><input type="checkbox" id="item5"><label for="item5">Stützrad Anhänger</label></div>
+                <div class="checklist-item"><input type="checkbox" id="item6"><label for="item6">Anhängerschloss</label></div>
+                <div class="checklist-item"><input type="checkbox" id="item7"><label for="item7">Handbremse Anhänger</label></div>
+                <div class="checklist-item"><input type="checkbox" id="item8"><label for="item8">Türfalle</label></div>
+                <div class="checklist-item"><input type="checkbox" id="item9"><label for="item9">Keile</label></div>
+                <div class="checklist-item"><input type="checkbox" id="item10"><label for="item10">Beleuchtung Anhänger</label></div>
+                <div class="checklist-item"><input type="checkbox" id="item11"><label for="item11">Reifen</label></div>
+                <div class="checklist-item"><input type="checkbox" id="item12"><label for="item12">Fenster / Dachfenster</label></div>
+                <div class="checklist-item"><input type="checkbox" id="item13"><label for="item13">Wasserpumpe ausgeschaltet</label></div>
+                <div class="checklist-item"><input type="checkbox" id="item14"><label for="item14">Hunde</label></div>
+                <div class="checklist-item"><input type="checkbox" id="item15"><label for="item15">Kühlschrank</label></div>
+            </div>
+        </form>
+        <h2 id="statusBanner1">NOT READY TO GO</h2>
+     </div>
+    <div id="homeBtnContainer1" style="display: none; justify-content: center; margin-top: 5px;">
+            <a href="/" class="button">Home</a>
+        </div>
+
+    <footer>
+        <p>
+            Programmversion: <span id="footer_version">Lade...</span><br />
+            Datum / Uhrzeit<br />
+            <span id="footer_date">Lade...</span> / <span id="footer_time">Lade...</span>
+        </p>
+    </footer>
+
+    <script>
+        function checkChecklistStatus() {
+            const checkboxes = document.querySelectorAll('.checklist-item input[type="checkbox"]');
+            const checkedBoxes = document.querySelectorAll('.checklist-item input[type="checkbox"]:checked');
+            const banner = document.getElementById('statusBanner');
+            const banner1 = document.getElementById('statusBanner1');
+            const homeBtnContainer = document.getElementById('homeBtnContainer');
+            const homeBtnContainer1 = document.getElementById('homeBtnContainer1');
+
+            if (checkedBoxes.length === checkboxes.length) {
+                banner.innerText = "READY TO GO";
+                banner.className = "ready";
+                banner1.innerText = "READY TO GO";
+                banner1.className = "ready";
+                homeBtnContainer.style.display = "flex";
+                homeBtnContainer1.style.display = "flex";
+            } else {
+                banner.innerText = "NOT READY TO GO";
+                banner.className = "not-ready";
+                banner1.innerText = "NOT READY TO GO";
+                banner1.className = "not-ready";
+                homeBtnContainer.style.display = "none";
+                homeBtnContainer1.style.display = "none";
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            checkChecklistStatus();
+            document.querySelectorAll('.checklist-item input[type="checkbox"]').forEach(box => {
+                box.addEventListener('change', checkChecklistStatus);
+            });
+            if (typeof aktualisiereFlipperHeaderLayout === "function") {
+                aktualisiereFlipperHeaderLayout();
+            }
+        });
+    </script>
+</body>
+</html>
