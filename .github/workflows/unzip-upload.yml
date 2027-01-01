@@ -1,0 +1,36 @@
+name: Auto Unzip on Push
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '*.zip'
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: ZIP entpacken und Archiv löschen
+        run: |
+          shopt -s nullglob
+          for file in *.zip; do
+            unzip -o "$file"
+            rm "$file"
+          done
+
+      - name: Entpackte Dateien committen
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@github.com"
+          git add -A
+          if ! git diff --staged --quiet; then
+            git commit -m "ZIP automatisch entpackt"
+            git push
+          fi
