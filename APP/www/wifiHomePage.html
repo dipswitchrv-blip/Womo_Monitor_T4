@@ -176,21 +176,41 @@
             // =====================================================================
             // 2. AKTUELLE SSID SOFORT LADEN & WLAN-SCAN ASYNCHRON STARTEN
             // =====================================================================
+  function renderSignalBars(quality) {
+  const q = Number(quality) || 0;
+  const activeBars = q >= 80 ? 5 : q >= 60 ? 4 : q >= 40 ? 3 : q >= 20 ? 2 : q > 0 ? 1 : 0;
+  const heights = [5, 8, 11, 14, 17];
+  return `<span style="display:inline-flex;align-items:flex-end;gap:2px;height:17px;vertical-align:middle;margin-left:6px;" title="${q}%">
+    ${heights.map((h, i) => `<span style="width:3px;height:${h}px;border-radius:1px;background:var(--favcolors,#fff);opacity:${i < activeBars ? '1' : '0.25'};"></span>`).join("")}
+  </span>`;
+}
+            
+function getThemeBorderColor() {
+  const btn = document.querySelector("button.button");
+  if (btn) {
+    const c = getComputedStyle(btn).color;
+    if (c && c !== "rgba(0, 0, 0, 0)" && c !== "transparent") return c;
+  }
+  return "#ff6a00";
+}         
+            
             function loadNetworks() {
+                const col = getThemeBorderColor();
   fetch("/scanWifiNetze?t=" + Date.now())
     .then((response) => response.json())
     .then((data) => {
       const box = document.getElementById("networkList");
       if (!box) return;
       if (!data.networks || data.networks.length === 0) {
+          const col = getThemeBorderColor();
         box.innerHTML = "<div style='opacity:0.7;'>Keine Netzwerke gefunden</div>";
       } else {
         box.innerHTML = data.networks
           .map((net) => {
             const esc = net.name.replace(/'/g, "\\'");
-            return `<div onclick="selectFoundWifi('${esc}')" style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;margin:6px 0;border:1px solid var(--favcolors,#ff6a00);border-radius:12px;cursor:pointer;color:var(--favcolors,#fff);">
+            return `<div onclick="selectFoundWifi('${esc}')" style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;margin:6px 0;border: 1px solid ${col} !important;border-radius:12px;cursor:pointer;color:var(--favcolors,#fff);">
               <span style="font-size:15px;text-align:left;">${net.name}</span>
-              <small style="opacity:0.75;font-size:12px;">${net.encryption}</small>
+              <small style="opacity:0.85;font-size:12px;display:inline-flex;align-items:center;">${net.encryption}${renderSignalBars(net.quality)}</small>
             </div>`;
           })
           .join("");
@@ -235,28 +255,30 @@ function sendWifiData(event) {
 }
 
             function loadSavedNetworks() {
+                
                 fetch("/api/wifi-list?t=" + Date.now())
                     .then((r) => r.json())
                     .then((d) => {
-                        const cur = document.getElementById("current_ssid");
+                                            const cur = document.getElementById("current_ssid");
                         if (cur && d.active_ssid)
                             cur.innerText =
                                 d.active_ssid + (d.active_ip && d.active_ip !== "---" ? " (" + d.active_ip + ")" : "");
-                        const box = document.getElementById("savedNetworksList");
+                                        const box = document.getElementById("savedNetworksList");
                         if (!box) return;
                         if (!d.saved || !d.saved.length) {
                             box.innerHTML = "<div style='opacity:0.7;'>Keine Netze gespeichert</div>";
                             return;
                         }
+                    const col = getThemeBorderColor();
                         box.innerHTML = d.saved
                             .map((n) => {
                                 const isAct = n.ssid === d.active_ssid;
                                 const esc = n.ssid.replace(/'/g, "\\'");
-                                return `<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;margin:6px 0;border:1px solid var(--favcolors, #ff6a00);border-radius:12px;">
+                                return `<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;margin:6px 0;border: 1px solid ${col} !important;border-radius:12px;">
           <span onclick="connectSavedNet('${esc}')" style="cursor:pointer;color:var(--favcolors,#fff);font-size:15px;text-align:left;">
             ${n.ssid}${isAct ? " <small style='color:#4caf50;'>(aktiv)</small>" : ""}
           </span>
-          <button type="button" onclick="deleteSavedNet('${esc}')" style="background:transparent;border:1px solid var(--favcolors, #ff6a00);color:var(--favcolors,#fff);border-radius:8px;padding:3px 9px;cursor:pointer;font-size:14px;">✖</button>
+          <button type="button" onclick="deleteSavedNet('${esc}')" style="background:transparent;border: 1px solid ${col} !important;color:var(--favcolors,#fff);border-radius:8px;padding:3px 9px;cursor:pointer;font-size:14px;">✖</button>
         </div>`;
                             })
                             .join("");
