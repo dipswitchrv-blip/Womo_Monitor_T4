@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="de">
+    <head>
+        <script src="/womo.js"></script>
+        <!-- Zeichencodierung UTF-8 für Umlaute und Sonderzeichen -->
+        <meta charset="UTF-8" />
+        <!-- Responsive Viewport-Einstellung für Smartphones und Tablets -->
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <!-- Seitentitel im Browser-Tab -->
+        <title>WiFi momentanes Netzwerk</title>
+
+        <!-- Schriftart und Messing-Textur vorab in den Cache laden, damit das Neustart-Board sofort bereitsteht -->
+        <link rel="preload" href="/Segment16CRegular.ttf" as="font" type="font/ttf" crossorigin />
+        <link rel="preload" href="/brass.jpg" as="image" />
+        <!-- Dynamisch eingefärbtes Stylesheet vom ESP32 laden -->
+        <link rel="stylesheet" type="text/css" href="/f.css" />
+    </head>
+    <body>
+        <!-- =====================================================================
+         1. HAUPTBEREICH: WLAN-SCANNER & ZUGANGSDATEN-FORMULAR
+         ===================================================================== -->
+        <div id="home-wifi-wrapper" style="width: 100%; text-align: center">
+            <header>
+                <h1>WiFi</h1>
+                <nav>
+                    <!-- Rücksprung zur Startseite -->
+                    <a href="/" class="button">Home</a>
+                    <a href="/wifiPage.html" class="button">Zurück</a>
+                </nav>
+            </header>
+            <div class="wood-panel compact" style="padding: 14px 12px; margin: 12px auto">
+                <main class="form-container">
+                    <!-- Anzeige der aktuell im NVS-Flash gespeicherten Client-WLAN-SSID -->
+                    <p style="background-color: transparent !important">
+                        <br />Momentane SSID: <strong id="current_ssid">Lade...</strong>
+                    </p>
+                    <br />
+                    <p style="background-color: transparent !important">Folgende Netzwerke<br />wurden gefunden:</p>
+
+                    <!-- Tabelle mit allen gefundenen WLANs (Klick auf eine Zeile übernimmt die SSID) -->
+                    <div id="networkList" style="width: 88%; margin: 10px auto">Suche nach Netzwerken...</div>
+
+                    <!-- Formular zum Eingeben/Übernehmen von SSID und WLAN-Passwort -->
+                    <form id="wifiForm" onsubmit="return sendWifiData(event)">
+                        <label for="ssid">SSID</label>
+                        <!-- onfocusout entfernt automatisch versehentliche Leerzeichen am Anfang oder Ende -->
+                        <input
+                            type="text"
+                            id="ssid"
+                            name="ssid"
+                            required
+                            minlength="1"
+                            maxlength="32"
+                            onfocusout="this.value = this.value.trim()" /><br />
+
+                        <label for="pass">Passwort</label>
+                        <!-- WPA2-Passwort (mindestens 8 bis maximal 32 Zeichen) -->
+                        <input
+                            type="password"
+                            id="pass"
+                            name="pass"
+                            required
+                            minlength="8"
+                            maxlength="32" /><br /><br />
+
+                        
+                        <button class="button" type="submit">SET</button>
+                    </form>
+                    <hr style="margin: 18px 0; opacity: 0.3" />
+                    <p style="background-color: transparent !important">Gespeicherte Netzwerke (Auto-Connect):</p>
+                    <div id="savedNetworksList" style="width: 88%; margin: 10px auto">Lade gespeicherte Netze...</div>
+                </main>
+            </div>
+        </div>
+        <!-- =====================================================================
+         2. 16-SEGMENT-NEUSTART-ANZEIGE (WIRD NACH DEM SPEICHERN EINGEBLENDET)
+         ===================================================================== -->
+        <div id="home-wifi-restart" style="display: none; width: 100%; padding-top: 15px">
+            <div class="wood-panel">
+                <h2 style="background-image: url(&quot;/brass.jpg&quot;) !important">Neustart läuft</h2>
+                <div class="segment-board" style="margin-top: 0">
+                    <!-- Vereinheitlichte Klasse seg16-display-box -->
+                    <div
+                        class="seg16-display-box"
+                        style="flex-direction: column; gap: 8px; padding: 14px 10px; justify-content: center">
+                        <!-- Zwei 16-Segment-Zeilen (werden durch renderHomeRestartLines() befüllt) -->
+                        <div id="home-restart-1" class="seg16-wrapper sys-display"></div>
+                        <div id="home-restart-2" class="seg16-wrapper sys-display"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =====================================================================
+         3. FUSSZEILE (VERSION, DATUM & GPS-UHRZEIT)
+         ===================================================================== -->
+        <footer>
+            <p>
+                Programmversion: <span id="footer_version">Lade...</span><br />
+                Datum / Uhrzeit<br />
+                <span id="footer_date">Lade...</span> / <span id="footer_time">Lade...</span>
+            </p>
+        </footer>
+
+        <!-- Zentrales Skript für Uhrzeit-Polling und zufällige Holzmaserung einbinden -->
+
+        <script>
+            // =====================================================================
+            // 1. 16-SEGMENT-NEUSTARTMELDUNG VORBEREITEN
+            // =====================================================================
+            function renderHomeRestartLines() {
+                const FULL_SEG = "\u0080"; // Zeichen 128 (0x80): alle 16 Segmente schwach als Hintergrund
+                // Anzahl der Zeichen pro Zeile je nach Bildschirmbreite (14 auf Handy, 27 auf Tablet/Desktop)
+                const ZEILEN_BREITE = window.innerWidth <= 580 ? 14 : 27;
+                // Textzeilen passend zur verfügbaren Display-Breite wählen
+                const zeilen =
+                    window.innerWidth <= 580
+                        ? ["WLAN ZUGANG", "GESPEICHERT! NEUSTART..."]
+                        : ["WLAN ZUGANG GESPEICHERT.", "MONITOR STARTET NEU..."];
+
+                zeilen.forEach((text, idx) => {
+                    const el = document.getElementById(`home-restart-${idx + 1}`);
+                    if (!el) return;
+
+                    // Text mittig innerhalb der Zeilenbreite ausrichten (Punkte belegen keine eigene Stelle)
+                    const ohnePunkte = text.replace(/\./g, "").length;
+                    const padLeft = Math.max(0, Math.floor((ZEILEN_BREITE - ohnePunkte) / 2));
+                    const paddedText = " ".repeat(padLeft) + text;
+
+                    const cells = [];
+                    const chars = Array.from(paddedText);
+                    let count = 0;
+
+                    // Zeichen einzeln in zweischichtige 16-Segment-Zellen umwandeln
+                    for (let i = 0; i < chars.length && count < ZEILEN_BREITE; i++) {
+                        let ch = chars[i];
+                        if (ch === ".") continue; // Einzelner Punkt am Anfang wird übersprungen
+                        // Folgt ein Punkt direkt auf das Zeichen, wird er in dieselbe Zelle integriert
+                        if (i + 1 < chars.length && chars[i + 1] === ".") {
+                            ch += ".";
+                            i++;
+                        }
+                        const displayChar = ch === " " ? "&nbsp;" : ch;
+                        cells.push(`<span class="seg16-cell">
+                        <span class="seg16-cell-back">${FULL_SEG}</span>
+                        <span class="seg16-cell-front">${displayChar}</span>
+                    </span>`);
+                        count++;
+                    }
+
+                    // Restliche Stellen rechts mit leeren Hintergrund-Segmenten auffüllen
+                    while (count < ZEILEN_BREITE) {
+                        cells.push(`<span class="seg16-cell">
+                        <span class="seg16-cell-back">${FULL_SEG}</span>
+                        <span class="seg16-cell-front">&nbsp;</span>
+                    </span>`);
+                        count++;
+                    }
+                    el.innerHTML = cells.join(""); // Fertige Zeile ins DOM schreiben
+                });
+            }
+
+            // Blendet Formular aus, zeigt das 16-Segment-Neustart-Board an und leitet nach 6 Sekunden weiter
+            function zeigeHomeRestart() {
+                document.getElementById("home-wifi-wrapper").style.display = "none";
+                document.getElementById("home-wifi-restart").style.display = "block";
+                if (typeof randomizeBrassTextures === "function") {
+                    randomizeBrassTextures(); // Messing-Textur auf dem Schild zufällig ausrichten
+                }
+                // Nach 6 Sekunden (genug Zeit für Reboot & WLAN-Verbindungsaufbau) zur Startseite wechseln
+                setTimeout(() => {
+                    window.location.href = "/";
+                }, 6000);
+            }
+
+            // =====================================================================
+            // 2. AKTUELLE SSID SOFORT LADEN & WLAN-SCAN ASYNCHRON STARTEN
+            // =====================================================================
+  function renderSignalBars(quality) {
+  const q = Number(quality) || 0;
+  const activeBars = q >= 80 ? 5 : q >= 60 ? 4 : q >= 40 ? 3 : q >= 20 ? 2 : q > 0 ? 1 : 0;
+  const heights = [5, 8, 11, 14, 17];
+  return `<span style="display:inline-flex;align-items:flex-end;gap:2px;height:17px;vertical-align:middle;margin-left:6px;" title="${q}%">
+    ${heights.map((h, i) => `<span style="width:3px;height:${h}px;border-radius:1px;background:var(--favcolors,#fff);opacity:${i < activeBars ? '1' : '0.25'};"></span>`).join("")}
+  </span>`;
+}
+            
+function getThemeBorderColor() {
+  const btn = document.querySelector("button.button");
+  if (btn) {
+    const c = getComputedStyle(btn).color;
+    if (c && c !== "rgba(0, 0, 0, 0)" && c !== "transparent") return c;
+  }
+  return "#ff6a00";
+}         
+            
+            function loadNetworks() {
+                const col = getThemeBorderColor();
+  fetch("/scanWifiNetze?t=" + Date.now())
+    .then((response) => response.json())
+    .then((data) => {
+      const box = document.getElementById("networkList");
+      if (!box) return;
+      if (!data.networks || data.networks.length === 0) {
+          const col = getThemeBorderColor();
+        box.innerHTML = "<div style='opacity:0.7;'>Keine Netzwerke gefunden</div>";
+      } else {
+        box.innerHTML = data.networks
+          .map((net) => {
+            const esc = net.name.replace(/'/g, "\\'");
+            return `<div onclick="selectFoundWifi('${esc}')" style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;margin:6px 0;border: 1px solid ${col} !important;border-radius:12px;cursor:pointer;color:var(--favcolors,#fff);">
+              <span style="font-size:15px;text-align:left;">${net.name}</span>
+              <small style="opacity:0.85;font-size:12px;display:inline-flex;align-items:center;">${net.encryption}$renderSignalBars(net.q ?? net.quality)}</small>
+            </div>`;
+          })
+          .join("");
+      }
+    })
+    .catch(() => {
+      const box = document.getElementById("networkList");
+      if (box)
+        box.innerHTML = "<div style='opacity:0.7;'>Scan fehlgeschlagen - bitte Seite neu laden</div>";
+    });
+}
+
+
+            function selectFoundWifi(ssidName) {
+                const ssidInput = document.getElementById("ssid");
+                const passInput = document.getElementById("pass");
+                if (ssidInput) ssidInput.value = ssidName;
+                if (passInput) passInput.focus();
+            }
+            // =====================================================================
+            // 3. NEUE WLAN-ZUGANGSDATEN AN DEN ESP32 SENDEN (/saveWifiHome)
+            // =====================================================================
+function sendWifiData(event) {
+  if (event) event.preventDefault();
+  const ssidVal = document.getElementById("ssid").value.trim();
+  const passVal = document.getElementById("pass").value;
+  if (!ssidVal) {
+    alert("Bitte eine SSID eingeben!");
+    return false;
+  }
+
+  document.getElementById("current_ssid").innerText = "Speichere & verbinde mit " + ssidVal + "...";
+  fetch("/saveWifiHome?ssid=" + encodeURIComponent(ssidVal) + "&pass=" + encodeURIComponent(passVal), {
+    method: "POST"
+  })
+    .then(() => {
+      document.getElementById("pass").value = "";
+      setTimeout(loadSavedNetworks, 2500);
+    })
+    .catch(() => setTimeout(loadSavedNetworks, 2500));
+  return false;
+}
+
+            function loadSavedNetworks() {
+                
+                fetch("/api/wifi-list?t=" + Date.now())
+                    .then((r) => r.json())
+                    .then((d) => {
+                                            const cur = document.getElementById("current_ssid");
+                        if (cur && d.active_ssid)
+                            cur.innerText =
+                                d.active_ssid + (d.active_ip && d.active_ip !== "---" ? " (" + d.active_ip + ")" : "");
+                                        const box = document.getElementById("savedNetworksList");
+                        if (!box) return;
+                        if (!d.saved || !d.saved.length) {
+                            box.innerHTML = "<div style='opacity:0.7;'>Keine Netze gespeichert</div>";
+                            return;
+                        }
+                    const col = getThemeBorderColor();
+                        box.innerHTML = d.saved
+                            .map((n) => {
+                                const isAct = n.ssid === d.active_ssid;
+                                const esc = n.ssid.replace(/'/g, "\\'");
+                                return `<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;margin:6px 0;border: 1px solid ${col} !important;border-radius:12px;">
+          <span onclick="connectSavedNet('${esc}')" style="cursor:pointer;color:var(--favcolors,#fff);font-size:15px;text-align:left;">
+            ${n.ssid}${isAct ? " <small style='color:#4caf50;'>(aktiv)</small>" : ""}
+          </span>
+          <button type="button" onclick="deleteSavedNet('${esc}')" style="background:transparent;border: 1px solid ${col} !important;color:var(--favcolors,#fff);border-radius:8px;padding:3px 9px;cursor:pointer;font-size:14px;">✖</button>
+        </div>`;
+                            })
+                            .join("");
+                    })
+                    .catch(() => {});
+            }
+            function connectSavedNet(s) {
+                document.getElementById("current_ssid").innerText = "Verbinde mit " + s + "...";
+                fetch("/api/wifi-connect?ssid=" + encodeURIComponent(s), { method: "POST" })
+                    .then(() => setTimeout(loadSavedNetworks, 2500))
+                    .catch(() => setTimeout(loadSavedNetworks, 2500));
+            }
+            function deleteSavedNet(s) {
+                if (confirm("Netzwerk '" + s + "' löschen?"))
+                    fetch("/api/wifi-delete?ssid=" + encodeURIComponent(s), { method: "POST" })
+                        .then(loadSavedNetworks)
+                        .catch(() => {});
+            }
+
+            // =====================================================================
+            // 4. INITIALISIERUNG NACH DEM LADEN DER SEITE
+            // =====================================================================
+            document.addEventListener("DOMContentLoaded", () => {
+                renderHomeRestartLines();
+                // 1. Nach 400 ms (wenn womo.js fertig ist) zuerst die schnelle Liste + aktuelle SSID/IP laden
+                setTimeout(() => {
+                    loadSavedNetworks();
+                    // 2. Erst 600 ms später den 3-sekündigen WLAN-Scan starten, damit er BLE nicht blockiert!
+                    setTimeout(loadNetworks, 600);
+                }, 400);
+            });
+        </script>
+    </body>
+</html>
