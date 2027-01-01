@@ -3,7 +3,6 @@
 // =========================================================================
 extern String buildSavedWifiJson();
 extern bool connectToSpecificSavedWifi(const String& targetSsid);
-extern String buildScannedWifiJson();
 
 // Vollständiger URL-Decoder (wandelt %23 -> #, %40 -> @, + -> Leerzeichen usw. um)
 String bleUrlDecode(const String& str) {
@@ -229,10 +228,42 @@ String handleWomoApiRequest(const String& uri) {
     return "{\"current_ssid\":\"" + safeSsid + "\"}";
   }
 
-if (uri.startsWith("/scanWifiNetze")) {
-  return buildScannedWifiJson();
-}
+  if (uri.startsWith("/scanWifiNetze")) {
+    D1_Println("[BLE-API] Starte WLAN-Scan...");
+    WiFi.scanDelete();
+    int n = WiFi.scanNetworks(false, false, false, 120);
 
+    String safeCurrent = ssids;
+    safeCurrent.replace("\"", "\\\"");
+    String json = "{\"current_ssid\":\"" + safeCurrent + "\",\"networks\":[";
+
+    if (n > 0) {
+      for (int i = 0; i < n; ++i) {
+        String authType;
+        switch (WiFi.encryptionType(i)) {
+          case WIFI_AUTH_OPEN:            authType = "offen"; break;
+          case WIFI_AUTH_WEP:             authType = "WEP"; break;
+          case WIFI_AUTH_WPA_PSK:         authType = "WPA"; break;
+          case WIFI_AUTH_WPA2_PSK:        authType = "WPA2"; break;
+          case WIFI_AUTH_WPA_WPA2_PSK:    authType = "WPA+WPA2"; break;
+          case WIFI_AUTH_WPA3_PSK:        authType = "WPA3"; break;
+          case WIFI_AUTH_WPA2_WPA3_PSK:   authType = "WPA2+WPA3"; break;
+          default:                        authType = "WPA2"; break;
+        }
+
+        String netName = WiFi.SSID(i);
+        if (netName.length() == 0) continue;
+        netName.replace("\"", "\\\"");
+
+        if (json.charAt(json.length() - 1) != '[') json += ",";
+        json += "{\"name\":\"" + netName + "\",\"encryption\":\"" + authType + "\"}";
+      }
+    }
+    WiFi.scanDelete();
+    json += "]}";
+    D1_Printf("[BLE-API] WLAN-Scan fertig: %d Netze gefunden.\r\n", n);
+    return json;
+  }
   if (uri.startsWith("/api/wifi-connect")) {
     String target = getBleParam(uri, "ssid");
     bool ok = connectToSpecificSavedWifi(target);

@@ -3234,6 +3234,7 @@ https://githubusercontent.comdipswitchrv-blip/Womo_Monitor_T4/main/src/ui/ui_fon
 https://githubusercontent.comdipswitchrv-blip/Womo_Monitor_T4/main/src/ui/ui_font_seg1676.c
 https://githubusercontent.comdipswitchrv-blip/Womo_Monitor_T4/main/src/ui/ui_helpers.c
 https://githubusercontent.comdipswitchrv-blip/Womo_Monitor_T4/main/src/ui/ui_helpers.h
+https://githubusercontent.comdipswitchrv-blip/Womo_Monitor_T4/main/wifiHomePage.html
 https://githubusercontent.comdipswitchrv-blip/Womo_Monitor_T4/main/womo_ble.h
 https://githubusercontent.comdipswitchrv-blip/Womo_Monitor_T4/main/zips/DebugClass.zip
 https://githubusercontent.comdipswitchrv-blip/Womo_Monitor_T4/main/zips/TinyGPSPlus-ESP32/LICENSE
