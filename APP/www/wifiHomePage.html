@@ -222,8 +222,8 @@ function getThemeBorderColor() {
     })
     .catch(() => {
       const box = document.getElementById("networkList");
-      if (box)
-        box.innerHTML = "<div style='opacity:0.7;'>Scan fehlgeschlagen - bitte Seite neu laden</div>";
+      if (box) box.innerHTML = "<div style='opacity:0.7;'>Warte auf Verbindung / scanne erneut...</div>";
+      setTimeout(loadNetworks, 2000);
     });
 }
 
@@ -287,7 +287,11 @@ function sendWifiData(event) {
                             })
                             .join("");
                     })
-                    .catch(() => {});
+                    .catch(() => {
+      const box = document.getElementById("networkList");
+      if (box) box.innerHTML = "<div style='opacity:0.7;'>Warte auf Verbindung / scanne erneut...</div>";
+      setTimeout(loadNetworks, 2000);
+    });
             }
             function connectSavedNet(s) {
                 document.getElementById("current_ssid").innerText = "Verbinde mit " + s + "...";
